@@ -1,0 +1,428 @@
+use bevy::prelude::*;
+use bevy::window::PrimaryWindow;
+use bevy_egui::{EguiContexts, EguiPrimaryContextPass, egui};
+use strator_physics3d::{Aabb, Body, Grid, Input, Params, find_path};
+use strator_project::{EntityKind, Scene3d, TILE_STEP, TileMaterial};
+
+use crate::AppState;
+use crate::editor3d::{Workspace3d, pick_point, spawn_scene};
+use crate::iso::{self, IsoCamera, IsoView};
+use crate::model::{self, Palette3d, Pose, Rig};
+use crate::view::{self, UiArea};
+
+const MAX_DT: f32 = 1.0 / 30.0;
+const FALL_MARGIN: f32 = 20.0;
+const ARRIVE: f32 = 0.12;
+
+#[derive(Component)]
+struct PlayEntity;
+
+#[derive(Component)]
+struct Player3d {
+    body: Body,
+    params: Params,
+    spawn: Vec3,
+    size: Vec3,
+    yaw: f32,
+    time: f32,
+    route: Vec<Vec2>,
+}
+
+#[derive(Component)]
+struct Idle3d {
+    time: f32,
+}
+
+#[derive(Resource)]
+struct Session3d {
+    solids: Vec<Aabb>,
+    grid: Grid,
+    kill_y: f32,
+    editor_view: IsoView,
+    has_player: bool,
+    marker: Option<Vec3>,
+}
+
+pub fn plugin(app: &mut App) {
+    app.add_systems(
+        OnEnter(AppState::Play),
+        start.run_if(resource_exists::<Workspace3d>),
+    )
+    .add_systems(OnExit(AppState::Play), stop)
+    .add_systems(
+        Update,
+        (controls, click_to_move, simulate, animate_idle)
+            .chain()
+            .run_if(in_state(AppState::Play))
+            .run_if(resource_exists::<Session3d>),
+    )
+    .add_systems(
+        EguiPrimaryContextPass,
+        play_ui
+            .run_if(in_state(AppState::Play))
+            .run_if(resource_exists::<Session3d>),
+    );
+}
+
+fn build_grid(scene: &Scene3d, climb: f32) -> Grid {
+    let mut grid = Grid::new((climb / TILE_STEP).floor().max(0.0) as i32);
+    for tile in &scene.tiles {
+        grid.set((tile.x, tile.z), tile.height);
+        if tile.material == TileMaterial::Water {
+            grid.block((tile.x, tile.z));
+        }
+    }
+    for entity in scene.entities.iter().filter(|e| e.kind.is_solid()) {
+        let (min, max) = (entity.min(), entity.max());
+        for x in min.x.floor() as i32..max.x.ceil() as i32 {
+            for z in min.z.floor() as i32..max.z.ceil() as i32 {
+                let ground = scene.tile(x, z).map_or(0.0, |t| t.top());
+                if max.y > ground + climb && min.y < ground + 1.8 {
+                    grid.block((x, z));
+                }
+            }
+        }
+    }
+    grid
+}
+
+fn start(
+    mut commands: Commands,
+    workspace: Res<Workspace3d>,
+    mut palette: ResMut<Palette3d>,
+    mut meshes: ResMut<Assets<Mesh>>,
+    mut materials: ResMut<Assets<StandardMaterial>>,
+    mut view: ResMut<IsoView>,
+) {
+    let scene = &workspace.scene;
+    let mut solids: Vec<Aabb> = scene
+        .tiles
+        .iter()
+        .map(|t| Aabb::from_min_max(t.min(), t.max()))
+        .collect();
+    solids.extend(
+        scene
+            .entities
+            .iter()
+            .filter(|e| e.kind.is_solid())
+            .map(|e| Aabb::new(e.position, e.size)),
+    );
+    let lowest = solids
+        .iter()
+        .map(|a| a.min().y)
+        .fold(f32::INFINITY, f32::min);
+    let kill_y = if lowest.is_finite() { lowest } else { 0.0 } - FALL_MARGIN;
+    let editor_view = *view;
+    let mut has_player = false;
+    let mut player_spawned = None;
+
+    spawn_scene(
+        &mut commands,
+        scene,
+        &mut palette,
+        &mut meshes,
+        &mut materials,
+        |commands, spawned, entity| {
+            commands.entity(spawned).insert(PlayEntity);
+            let Some(entity) = entity else { return };
+            match entity.kind {
+                EntityKind::Player(settings) => {
+                    has_player = true;
+                    player_spawned = Some((spawned, entity.position, entity.size, settings));
+                }
+                _ if entity.character.is_some() => {
+                    commands.entity(spawned).insert(Idle3d {
+                        time: entity.id as f32 * 0.37,
+                    });
+                }
+                _ => {}
+            }
+        },
+    );
+
+    let params_climb = Params::new(scene.gravity, 1.0, 1.0).step_height;
+    if let Some((spawned, position, size, settings)) = player_spawned {
+        let params = Params::new(scene.gravity, settings.speed, settings.jump_speed);
+        commands.entity(spawned).insert(Player3d {
+            body: Body::new(position, size),
+            params,
+            spawn: position,
+            size,
+            yaw: 0.0,
+            time: 0.0,
+            route: Vec::new(),
+        });
+        view.focus = Vec3::new(position.x, 0.0, position.z);
+        view.height = view.height.min(14.0);
+    }
+
+    commands.insert_resource(Session3d {
+        solids,
+        grid: build_grid(scene, params_climb),
+        kill_y,
+        editor_view,
+        has_player,
+        marker: None,
+    });
+}
+
+fn stop(
+    mut commands: Commands,
+    session: Option<Res<Session3d>>,
+    mut view: ResMut<IsoView>,
+    entities: Query<Entity, With<PlayEntity>>,
+) {
+    for entity in &entities {
+        commands.entity(entity).despawn();
+    }
+    if let Some(session) = session {
+        let (turn, yaw) = (view.turn, view.yaw);
+        *view = IsoView {
+            turn,
+            yaw,
+            ..session.editor_view
+        };
+    }
+    commands.remove_resource::<Session3d>();
+}
+
+#[allow(clippy::too_many_arguments)]
+fn controls(
+    keys: Res<ButtonInput<KeyCode>>,
+    mouse: Res<ButtonInput<MouseButton>>,
+    scroll: Res<bevy::input::mouse::AccumulatedMouseScroll>,
+    motion: Res<bevy::input::mouse::AccumulatedMouseMotion>,
+    area: Res<UiArea>,
+    window: Single<&Window, With<PrimaryWindow>>,
+    mut view: ResMut<IsoView>,
+    mut drag: ResMut<iso::IsoDrag>,
+    mut next: ResMut<NextState<AppState>>,
+    mut session: ResMut<Session3d>,
+    mut players: Query<&mut Player3d>,
+) {
+    iso::camera_controls(
+        &keys, &mouse, &scroll, &motion, &area, &window, &mut view, &mut drag, false, true,
+    );
+    if keys.just_pressed(KeyCode::Escape) {
+        next.set(AppState::Editor);
+    }
+    if keys.just_pressed(KeyCode::KeyR) {
+        for mut player in &mut players {
+            player.body = Body::new(player.spawn, player.size);
+            player.route.clear();
+        }
+        session.marker = None;
+    }
+}
+
+fn click_to_move(
+    mouse: Res<ButtonInput<MouseButton>>,
+    area: Res<UiArea>,
+    window: Single<&Window, With<PrimaryWindow>>,
+    camera: Single<(&Camera, &GlobalTransform), With<IsoCamera>>,
+    workspace: Res<Workspace3d>,
+    mut session: ResMut<Session3d>,
+    mut players: Query<&mut Player3d>,
+) {
+    if !workspace.scene.movement.click() || !mouse.just_pressed(MouseButton::Left) {
+        return;
+    }
+    let (camera, transform) = *camera;
+    let Some((cursor, ray)) = iso::cursor_ray(&window, camera, transform) else {
+        return;
+    };
+    if !area.pointer_in_viewport(cursor) {
+        return;
+    }
+    let Some(point) = pick_point(&workspace.scene, ray) else {
+        return;
+    };
+    let goal = (point.x.floor() as i32, point.z.floor() as i32);
+    for mut player in &mut players {
+        let center = player.body.aabb.center;
+        let start = (center.x.floor() as i32, center.z.floor() as i32);
+        match find_path(&session.grid, start, goal) {
+            Some(cells) => {
+                player.route = cells
+                    .into_iter()
+                    .skip(1)
+                    .map(|(x, z)| Vec2::new(x as f32 + 0.5, z as f32 + 0.5))
+                    .collect();
+                if player.route.is_empty() {
+                    player.route.push(Vec2::new(point.x, point.z));
+                }
+                let ground = workspace
+                    .scene
+                    .tile(goal.0, goal.1)
+                    .map_or(0.0, |t| t.top());
+                session.marker = Some(Vec3::new(goal.0 as f32 + 0.5, ground, goal.1 as f32 + 0.5));
+            }
+            None => session.marker = None,
+        }
+    }
+}
+
+fn keyboard_direction(keys: &ButtonInput<KeyCode>, view: &IsoView) -> Vec2 {
+    let pressed = |a: KeyCode, b: KeyCode| keys.any_pressed([a, b]) as i32 as f32;
+    let forward =
+        pressed(KeyCode::KeyW, KeyCode::ArrowUp) - pressed(KeyCode::KeyS, KeyCode::ArrowDown);
+    let right =
+        pressed(KeyCode::KeyD, KeyCode::ArrowRight) - pressed(KeyCode::KeyA, KeyCode::ArrowLeft);
+    (view.forward() * forward + view.right() * right).normalize_or_zero()
+}
+
+#[allow(clippy::too_many_arguments)]
+fn simulate(
+    time: Res<Time>,
+    keys: Res<ButtonInput<KeyCode>>,
+    workspace: Res<Workspace3d>,
+    mut session: ResMut<Session3d>,
+    mut view: ResMut<IsoView>,
+    mut gizmos: Gizmos,
+    mut players: Query<(&mut Player3d, Option<&Rig>, Entity)>,
+    mut transforms: Query<&mut Transform>,
+) {
+    let dt = time.delta_secs().min(MAX_DT);
+    let movement = workspace.scene.movement;
+    let jump_keys = [KeyCode::Space];
+    let typed = if movement.keyboard() {
+        keyboard_direction(&keys, &view)
+    } else {
+        Vec2::ZERO
+    };
+    for (mut player, rig, entity) in &mut players {
+        let player = &mut *player;
+        if typed != Vec2::ZERO {
+            player.route.clear();
+            session.marker = None;
+        }
+        let center = player.body.aabb.center;
+        let here = Vec2::new(center.x, center.z);
+        while player
+            .route
+            .first()
+            .is_some_and(|next| next.distance(here) < ARRIVE)
+        {
+            player.route.remove(0);
+        }
+        if player.route.is_empty() {
+            session.marker = None;
+        }
+        let direction = match player.route.first() {
+            Some(next) if typed == Vec2::ZERO => (*next - here).normalize_or_zero(),
+            _ => typed,
+        };
+        let input = Input {
+            direction,
+            jump_pressed: keys.any_just_pressed(jump_keys),
+            jump_held: keys.any_pressed(jump_keys),
+        };
+        player.body.step(&session.solids, input, &player.params, dt);
+        if player.body.aabb.center.y < session.kill_y {
+            player.body = Body::new(player.spawn, player.size);
+            player.route.clear();
+        }
+        let body = &player.body;
+        let flat = Vec2::new(body.velocity.x, body.velocity.z);
+        if flat.length() > 0.3 {
+            let target = flat.x.atan2(flat.y);
+            let mut delta = (target - player.yaw).rem_euclid(std::f32::consts::TAU);
+            if delta > std::f32::consts::PI {
+                delta -= std::f32::consts::TAU;
+            }
+            player.yaw += delta * (1.0 - (-16.0 * dt).exp());
+        }
+        let pose = if !body.grounded {
+            if body.velocity.y > 0.0 {
+                Pose::Jump
+            } else {
+                Pose::Fall
+            }
+        } else if flat.length() > 0.3 {
+            Pose::Walk
+        } else {
+            Pose::Idle
+        };
+        player.time += dt;
+        let position = body.aabb.center;
+        if let Ok(mut transform) = transforms.get_mut(entity) {
+            *transform = match rig {
+                Some(_) => model::feet_transform(position, player.size, player.yaw),
+                None => Transform::from_translation(position).with_scale(player.size),
+            };
+        }
+        if let Some(rig) = rig {
+            model::apply_pose(rig, pose, player.time, &mut transforms);
+        }
+        let follow = 1.0 - (-6.0 * dt).exp();
+        view.focus = view
+            .focus
+            .lerp(Vec3::new(position.x, 0.0, position.z), follow);
+    }
+    if let Some(marker) = session.marker {
+        gizmos.circle(
+            Isometry3d::new(
+                marker + Vec3::Y * 0.02,
+                Quat::from_rotation_x(-std::f32::consts::FRAC_PI_2),
+            ),
+            0.3,
+            Color::srgb(1.0, 0.85, 0.3),
+        );
+    }
+}
+
+fn animate_idle(
+    time: Res<Time>,
+    mut idle: Query<(&mut Idle3d, &Rig)>,
+    mut transforms: Query<&mut Transform>,
+) {
+    for (mut state, rig) in &mut idle {
+        state.time += time.delta_secs();
+        model::apply_pose(rig, Pose::Idle, state.time, &mut transforms);
+    }
+}
+
+fn play_ui(
+    mut contexts: EguiContexts,
+    mut area: ResMut<UiArea>,
+    session: Res<Session3d>,
+    workspace: Res<Workspace3d>,
+    mut next: ResMut<NextState<AppState>>,
+) -> Result {
+    let ctx = contexts.ctx_mut()?;
+    let mut root = view::root_ui(ctx);
+    let movement = workspace.scene.movement;
+    egui::Panel::top("play3d_bar").show(&mut root, |ui| {
+        ui.horizontal(|ui| {
+            if ui.button("Stop").on_hover_text("Esc").clicked() {
+                next.set(AppState::Editor);
+            }
+            ui.separator();
+            ui.label(format!(
+                "Playing '{}'",
+                workspace.current.as_deref().unwrap_or_default()
+            ));
+            ui.separator();
+            if session.has_player {
+                let mut help = Vec::new();
+                if movement.keyboard() {
+                    help.push("WASD or arrows: move");
+                }
+                if movement.click() {
+                    help.push("Click: walk there");
+                }
+                help.extend(["Space: jump", "Q/E: rotate", "R: restart", "Esc: stop"]);
+                ui.weak(help.join("   "));
+            } else {
+                ui.colored_label(
+                    ui.visuals().warn_fg_color,
+                    "This scene has no player. Add one in the editor.",
+                );
+            }
+        });
+    });
+    let viewport = root.available_rect_before_wrap();
+    view::finish_ui(&mut area, ctx, Some(viewport));
+    area.modal_open = false;
+    Ok(())
+}

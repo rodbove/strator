@@ -2,14 +2,16 @@ use std::collections::HashMap;
 
 use bevy::prelude::*;
 use bevy_egui::{EguiContexts, EguiPrimaryContextPass, EguiTextureHandle, egui};
+use strator_library::character::CharacterLook;
 use strator_project::{Entity2d, EntityKind, ProjectKind};
 
 use super::canvas::{self, Canvas};
-use super::library::{self, Previews};
-use super::{Dialog, Tool, Workspace};
+use super::library::{self, LibraryAction, Previews};
+use super::{Tool, Workspace};
 use crate::AppState;
 use crate::images::Visuals;
 use crate::view::{self, UiArea, ViewCamera};
+use crate::workspace::{self, Dialog, SceneDoc};
 
 const THUMB: f32 = 28.0;
 
@@ -67,39 +69,39 @@ fn editor_ui(
     top_bar(&mut root, ws, &mut requests);
     status_bar(&mut root, ws, &canvas, &view);
 
-    let viewport = if ws.project.kind() == ProjectKind::TwoD {
-        egui::Panel::left("project")
-            .default_size(260.0)
-            .resizable(true)
-            .show(&mut root, |ui| {
-                egui::ScrollArea::vertical().show(ui, |ui| {
-                    scenes_section(ui, ws);
-                    ui.separator();
-                    entities_section(ui, ws, &view);
-                    ui.separator();
-                    library_section(ui, ws, &view);
-                    ui.separator();
-                    assets_section(ui, ws, &thumbs, &mut requests);
-                });
-            });
-        egui::Panel::right("inspector")
-            .default_size(280.0)
-            .resizable(true)
-            .show(&mut root, |ui| {
-                egui::ScrollArea::vertical().show(ui, |ui| inspector(ui, ws, &previews));
-            });
-        Some(root.available_rect_before_wrap())
-    } else {
-        egui::CentralPanel::default().show(&mut root, |ui| {
-            ui.centered_and_justified(|ui| {
-                ui.label("The 3D editor is not available yet.");
+    let mut action = None;
+    egui::Panel::left("project")
+        .default_size(260.0)
+        .resizable(true)
+        .show(&mut root, |ui| {
+            egui::ScrollArea::vertical().show(ui, |ui| {
+                scenes_section(ui, ws);
+                ui.separator();
+                action = entities_section(ui, ws, &view);
+                ui.separator();
+                library_section(ui, ws, &thumbs, &mut requests);
             });
         });
-        None
+    let show = |ui: &mut egui::Ui, look: &CharacterLook, height: f32| {
+        library::sprite_preview(ui, &previews, look, height)
     };
+    egui::Panel::right("inspector")
+        .default_size(280.0)
+        .resizable(true)
+        .show(&mut root, |ui| {
+            egui::ScrollArea::vertical().show(ui, |ui| inspector(ui, ws, &show));
+        });
+    let viewport = Some(root.available_rect_before_wrap());
 
-    if ws.library_open {
-        library::window(ctx, ws, &previews);
+    if ws.library_open
+        && let Some(found) = library::window(ctx, ws, &show)
+    {
+        action = Some(found);
+    }
+    if let Some(LibraryAction::AddToScene { name, look }) = action {
+        let mut entity = Entity2d::npc(ws.snap_value(view.center), look);
+        entity.name = name;
+        ws.add_entity(entity);
     }
     if let Some(name) = dialogs(ctx, ws) {
         requests.delete_asset = Some(name);
@@ -228,7 +230,7 @@ fn status_bar(root: &mut egui::Ui, ws: &Workspace, canvas: &Canvas, view: &ViewC
     });
 }
 
-fn scenes_section(ui: &mut egui::Ui, ws: &mut Workspace) {
+pub(crate) fn scenes_section<S: SceneDoc>(ui: &mut egui::Ui, ws: &mut workspace::Workspace<S>) {
     ui.horizontal(|ui| {
         ui.strong("Scenes");
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
@@ -276,29 +278,47 @@ fn scenes_section(ui: &mut egui::Ui, ws: &mut Workspace) {
     }
 }
 
-fn entities_section(ui: &mut egui::Ui, ws: &mut Workspace, view: &ViewCamera) {
-    ui.strong("Entities");
-    if ws.current.is_none() {
-        ui.weak("Open a scene to edit it.");
-        return;
-    }
-    let grid = ws.scene.grid.max(8.0);
-    let center = ws.snap_value(view.center);
-    ui.horizontal_wrapped(|ui| {
-        if ui.small_button("+ Block").clicked() {
-            ws.add_entity(Entity2d::block(center, Vec2::new(grid * 4.0, grid)));
-        }
-        if ui.small_button("+ Decor").clicked() {
-            ws.add_entity(Entity2d::decor(center, Vec2::splat(grid * 2.0), None));
-        }
-        let has_player = ws.scene.player().is_some();
-        if ui
-            .add_enabled(!has_player, egui::Button::new("+ Player").small())
-            .clicked()
-        {
-            ws.add_entity(Entity2d::player(center));
-        }
+fn entities_section(
+    ui: &mut egui::Ui,
+    ws: &mut Workspace,
+    view: &ViewCamera,
+) -> Option<LibraryAction> {
+    let mut action = None;
+    let open = ws.current.is_some();
+    library::section_title(ui, "Entities", |ui| {
+        ui.add_enabled_ui(open, |ui| {
+            ui.menu_button("+", |ui| {
+                let grid = ws.scene.grid.max(8.0);
+                let center = ws.snap_value(view.center);
+                if ui.button("Block").clicked() {
+                    ws.add_entity(Entity2d::block(center, Vec2::new(grid * 4.0, grid)));
+                    ui.close();
+                }
+                if ui.button("Decor").clicked() {
+                    ws.add_entity(Entity2d::decor(center, Vec2::splat(grid * 2.0), None));
+                    ui.close();
+                }
+                let has_player = ws.scene.player().is_some();
+                if ui
+                    .add_enabled(!has_player, egui::Button::new("Player"))
+                    .clicked()
+                {
+                    ws.add_entity(Entity2d::player(center));
+                    ui.close();
+                }
+                ui.separator();
+                ui.menu_button("Character", |ui| {
+                    action = library::character_menu(ui, ws);
+                });
+            })
+            .response
+            .on_hover_text("Add to the scene");
+        });
     });
+    if !open {
+        ui.weak("Open a scene to edit it.");
+        return None;
+    }
     if ws.scene.entities.is_empty() {
         ui.weak("Empty scene.");
     }
@@ -315,6 +335,7 @@ fn entities_section(ui: &mut egui::Ui, ws: &mut Workspace, view: &ViewCamera) {
     if clicked.is_some() {
         ws.selected = clicked;
     }
+    action
 }
 
 fn assets_section(
@@ -323,13 +344,14 @@ fn assets_section(
     thumbs: &HashMap<String, (egui::TextureId, Vec2)>,
     requests: &mut Requests,
 ) {
-    ui.horizontal(|ui| {
-        ui.strong("Assets");
-        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-            if ui.small_button("Import...").clicked() {
-                requests.import = true;
-            }
-        });
+    library::subsection_title(ui, "Assets", |ui| {
+        if ui
+            .small_button("+")
+            .on_hover_text("Import images")
+            .clicked()
+        {
+            requests.import = true;
+        }
     });
     if ws.assets.is_empty() {
         ui.weak("No assets. Import images or drop files on the window.");
@@ -367,24 +389,19 @@ fn assets_section(
     }
 }
 
-fn library_section(ui: &mut egui::Ui, ws: &mut Workspace, view: &ViewCamera) {
+fn library_section(
+    ui: &mut egui::Ui,
+    ws: &mut Workspace,
+    thumbs: &HashMap<String, (egui::TextureId, Vec2)>,
+    requests: &mut Requests,
+) {
     ui.strong("Library");
-    ui.horizontal_wrapped(|ui| {
-        if ui.small_button("Characters...").clicked() {
-            ws.library_open = true;
-        }
-        let can_add = ws.current.is_some();
-        if ui
-            .add_enabled(can_add, egui::Button::new("+ Character").small())
-            .on_hover_text("Add a character with a random look")
-            .clicked()
-        {
-            library::add_character(ws, ws.snap_value(view.center));
-        }
-    });
+    library::characters_section(ui, ws);
+    ui.add_space(6.0);
+    assets_section(ui, ws, thumbs, requests);
 }
 
-fn inspector(ui: &mut egui::Ui, ws: &mut Workspace, previews: &Previews) {
+fn inspector(ui: &mut egui::Ui, ws: &mut Workspace, show: library::ShowLook) {
     if ws.current.is_none() {
         ui.strong("Inspector");
         ui.weak("Nothing selected.");
@@ -493,7 +510,7 @@ fn inspector(ui: &mut egui::Ui, ws: &mut Workspace, previews: &Previews) {
             }
         });
     ui.add_space(8.0);
-    library::inspector_section(ui, ws, previews);
+    library::inspector_section(ui, ws, show);
     ui.add_space(8.0);
     ui.horizontal_wrapped(|ui| {
         if ui.button("Duplicate").on_hover_text("Ctrl+D").clicked() {
@@ -555,7 +572,10 @@ fn scene_settings(ui: &mut egui::Ui, ws: &mut Workspace) {
     ui.weak("Select an entity to edit it.");
 }
 
-fn dialogs(ctx: &egui::Context, ws: &mut Workspace) -> Option<String> {
+pub(crate) fn dialogs<S: SceneDoc>(
+    ctx: &egui::Context,
+    ws: &mut workspace::Workspace<S>,
+) -> Option<String> {
     let dialog = ws.dialog.clone()?;
     let mut result = None;
     let mut delete_asset = None;
@@ -657,7 +677,7 @@ fn dialogs(ctx: &egui::Context, ws: &mut Workspace) -> Option<String> {
     delete_asset
 }
 
-fn color_edit(ui: &mut egui::Ui, color: &mut [f32; 3]) {
+pub(crate) fn color_edit(ui: &mut egui::Ui, color: &mut [f32; 3]) {
     let [r, g, b] = *color;
     let linear = Color::srgb(r, g, b).to_linear();
     let mut edited = [linear.red, linear.green, linear.blue];

@@ -1,0 +1,11 @@
+[package]
+name = "strator-physics3d"
+description = "Engine-free 3D character physics and grid pathfinding for Strator"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+glam.workspace = true

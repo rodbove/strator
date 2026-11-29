@@ -1,17 +1,15 @@
 use std::mem;
 
-use strator_project::Scene2d;
-
 const LIMIT: usize = 200;
 
-pub struct History {
-    undo: Vec<Scene2d>,
-    redo: Vec<Scene2d>,
-    baseline: Scene2d,
+pub struct History<T> {
+    undo: Vec<T>,
+    redo: Vec<T>,
+    baseline: T,
 }
 
-impl History {
-    pub fn new(scene: Scene2d) -> Self {
+impl<T: Clone + PartialEq> History<T> {
+    pub fn new(scene: T) -> Self {
         Self {
             undo: Vec::new(),
             redo: Vec::new(),
@@ -19,7 +17,7 @@ impl History {
         }
     }
 
-    pub fn commit(&mut self, scene: &Scene2d) {
+    pub fn commit(&mut self, scene: &T) {
         if *scene == self.baseline {
             return;
         }
@@ -31,7 +29,7 @@ impl History {
         self.redo.clear();
     }
 
-    pub fn undo(&mut self, scene: &mut Scene2d) {
+    pub fn undo(&mut self, scene: &mut T) {
         self.commit(scene);
         if let Some(previous) = self.undo.pop() {
             self.redo
@@ -40,7 +38,7 @@ impl History {
         }
     }
 
-    pub fn redo(&mut self, scene: &mut Scene2d) {
+    pub fn redo(&mut self, scene: &mut T) {
         self.commit(scene);
         if let Some(next) = self.redo.pop() {
             self.undo
@@ -49,7 +47,7 @@ impl History {
         }
     }
 
-    pub fn can_undo(&self, scene: &Scene2d) -> bool {
+    pub fn can_undo(&self, scene: &T) -> bool {
         !self.undo.is_empty() || *scene != self.baseline
     }
 
@@ -61,6 +59,7 @@ impl History {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use strator_project::Scene2d;
 
     fn scene(gravity: f32) -> Scene2d {
         Scene2d {

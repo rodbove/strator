@@ -1,260 +1,78 @@
 mod canvas;
-mod history;
-mod library;
-mod ui;
-
-use std::path::Path;
+pub mod library;
+pub mod ui;
 
 use bevy::prelude::*;
-use strator_library::character::Part;
-use strator_project::{Entity2d, EntityKind, Project, ProjectError, ProjectKind, Scene2d};
+use strator_library::character::CharacterLook;
+use strator_project::{Entity2d, EntityKind, Scene2d};
 
 use crate::AppState;
-use crate::images::ImageCache;
-use history::History;
+use crate::workspace::{SceneDoc, track_history};
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum Tool {
+    #[default]
     Select,
     Block,
 }
 
-#[derive(Debug, Clone)]
-pub enum Dialog {
-    NewScene {
-        name: String,
-        error: Option<String>,
-    },
-    RenameScene {
-        from: String,
-        name: String,
-        error: Option<String>,
-    },
-    DeleteScene {
-        name: String,
-    },
-    DeleteAsset {
-        name: String,
-    },
-}
+pub type Workspace = crate::workspace::Workspace<Scene2d>;
 
-#[derive(Debug, Clone)]
-pub struct Status {
-    pub text: String,
-    pub error: bool,
-}
+impl SceneDoc for Scene2d {
+    type Tool = Tool;
 
-#[derive(Resource)]
-pub struct Workspace {
-    pub project: Project,
-    pub scenes: Vec<String>,
-    pub assets: Vec<String>,
-    pub current: Option<String>,
-    pub scene: Scene2d,
-    saved: Scene2d,
-    history: History,
-    pub selected: Option<u64>,
-    pub tool: Tool,
-    pub snap: bool,
-    pub status: Option<Status>,
-    pub dialog: Option<Dialog>,
-    pub library_open: bool,
-    pub library_part: Part,
+    fn contains(&self, id: u64) -> bool {
+        self.get(id).is_some()
+    }
+
+    fn next_id(&self) -> u64 {
+        Scene2d::next_id(self)
+    }
+
+    fn character(&self, id: u64) -> Option<CharacterLook> {
+        self.get(id).and_then(|e| e.character)
+    }
+
+    fn set_character(&mut self, id: u64, look: Option<CharacterLook>) {
+        if let Some(entity) = self.get_mut(id) {
+            entity.character = look;
+        }
+    }
+
+    fn has_character_slot(&self, id: u64) -> bool {
+        self.get(id).is_some()
+    }
+
+    fn make_character(&mut self, id: u64) {
+        if let Some(entity) = self.get_mut(id) {
+            entity.character = Some(CharacterLook::default());
+            entity.color = [1.0, 1.0, 1.0];
+        }
+    }
+
+    fn uses_sprite(&self, asset: &str) -> bool {
+        Scene2d::uses_sprite(self, asset)
+    }
+
+    fn clear_sprite(&mut self, asset: &str) {
+        for entity in &mut self.entities {
+            if entity.sprite.as_deref() == Some(asset) {
+                entity.sprite = None;
+            }
+        }
+    }
 }
 
 pub fn plugin(app: &mut App) {
     app.add_plugins((ui::plugin, canvas::plugin)).add_systems(
         Last,
-        track_history
+        track_history::<Scene2d>
             .run_if(in_state(AppState::Editor))
             .run_if(resource_exists::<Workspace>),
     );
 }
 
 impl Workspace {
-    pub fn open(project: Project) -> Result<Self, ProjectError> {
-        let mut workspace = Self {
-            scenes: project.scenes()?,
-            assets: project.assets()?,
-            project,
-            current: None,
-            scene: Scene2d::default(),
-            saved: Scene2d::default(),
-            history: History::new(Scene2d::default()),
-            selected: None,
-            tool: Tool::Select,
-            snap: true,
-            status: None,
-            dialog: None,
-            library_open: false,
-            library_part: Part::Hair,
-        };
-        if workspace.project.kind() == ProjectKind::TwoD {
-            let start = workspace
-                .project
-                .manifest
-                .start_scene
-                .clone()
-                .filter(|s| workspace.scenes.contains(s))
-                .or_else(|| workspace.scenes.first().cloned());
-            if let Some(name) = start {
-                workspace.load(&name)?;
-            }
-        }
-        Ok(workspace)
-    }
-
-    pub fn dirty(&self) -> bool {
-        self.current.is_some() && self.scene != self.saved
-    }
-
-    pub fn info(&mut self, text: impl Into<String>) {
-        self.status = Some(Status {
-            text: text.into(),
-            error: false,
-        });
-    }
-
-    pub fn error(&mut self, text: impl std::fmt::Display) {
-        self.status = Some(Status {
-            text: text.to_string(),
-            error: true,
-        });
-    }
-
-    fn load(&mut self, name: &str) -> Result<(), ProjectError> {
-        let scene = self.project.load_scene(name)?;
-        self.current = Some(name.to_string());
-        self.saved = scene.clone();
-        self.history = History::new(scene.clone());
-        self.scene = scene;
-        self.selected = None;
-        Ok(())
-    }
-
-    pub fn save(&mut self) {
-        let Some(name) = self.current.clone() else {
-            return;
-        };
-        match self.project.save_scene(&name, &self.scene) {
-            Ok(()) => {
-                self.saved = self.scene.clone();
-                self.info(format!("Saved scene '{name}'"));
-            }
-            Err(e) => self.error(format!("Cannot save '{name}': {e}")),
-        }
-    }
-
-    pub fn save_if_dirty(&mut self) {
-        if self.dirty() {
-            self.save();
-        }
-    }
-
-    pub fn open_scene(&mut self, name: &str) {
-        if self.current.as_deref() == Some(name) {
-            return;
-        }
-        self.save_if_dirty();
-        if let Err(e) = self.load(name) {
-            self.error(format!("Cannot open '{name}': {e}"));
-        }
-    }
-
-    pub fn refresh(&mut self) {
-        match (self.project.scenes(), self.project.assets()) {
-            (Ok(scenes), Ok(assets)) => {
-                self.scenes = scenes;
-                self.assets = assets;
-            }
-            (Err(e), _) | (_, Err(e)) => self.error(e),
-        }
-    }
-
-    pub fn create_scene(&mut self, name: &str) -> Result<(), ProjectError> {
-        let name = self.project.create_scene(name)?;
-        self.refresh();
-        self.open_scene(&name);
-        Ok(())
-    }
-
-    pub fn rename_scene(&mut self, from: &str, to: &str) -> Result<(), ProjectError> {
-        if self.current.as_deref() == Some(from) {
-            self.save_if_dirty();
-        }
-        let to = self.project.rename_scene(from, to)?;
-        if self.current.as_deref() == Some(from) {
-            self.current = Some(to);
-        }
-        self.refresh();
-        Ok(())
-    }
-
-    pub fn delete_scene(&mut self, name: &str) {
-        if let Err(e) = self.project.delete_scene(name) {
-            self.error(e);
-            return;
-        }
-        self.refresh();
-        if self.current.as_deref() == Some(name) {
-            self.current = None;
-            self.scene = Scene2d::default();
-            self.saved = self.scene.clone();
-            self.history = History::new(self.scene.clone());
-            self.selected = None;
-            if let Some(next) = self.scenes.first().cloned() {
-                self.open_scene(&next);
-            }
-        }
-        self.info(format!("Deleted scene '{name}'"));
-    }
-
-    pub fn set_start_scene(&mut self, name: &str) {
-        self.project.manifest.start_scene = Some(name.to_string());
-        if let Err(e) = self.project.save_manifest() {
-            self.error(e);
-        }
-    }
-
-    pub fn import_assets(&mut self, paths: &[impl AsRef<Path>], cache: &mut ImageCache) {
-        let mut imported = Vec::new();
-        for path in paths {
-            match self.project.import_asset(path.as_ref()) {
-                Ok(name) => {
-                    cache.forget(&name);
-                    imported.push(name);
-                }
-                Err(e) => {
-                    self.error(format!("{}: {e}", path.as_ref().display()));
-                    self.refresh();
-                    return;
-                }
-            }
-        }
-        self.refresh();
-        if !imported.is_empty() {
-            self.info(format!("Imported {}", imported.join(", ")));
-        }
-    }
-
-    pub fn delete_asset(&mut self, name: &str, cache: &mut ImageCache) {
-        if self.scene.uses_sprite(name) {
-            for entity in &mut self.scene.entities {
-                if entity.sprite.as_deref() == Some(name) {
-                    entity.sprite = None;
-                }
-            }
-        }
-        match self.project.delete_asset(name) {
-            Ok(()) => {
-                cache.forget(name);
-                self.info(format!("Deleted asset '{name}'"));
-            }
-            Err(e) => self.error(e),
-        }
-        self.refresh();
-    }
-
     pub fn add_entity(&mut self, entity: Entity2d) {
         if self.current.is_none() {
             self.error("Create or open a scene first");
@@ -297,30 +115,6 @@ impl Workspace {
         }
     }
 
-    pub fn undo(&mut self) {
-        self.history.undo(&mut self.scene);
-        self.fix_selection();
-    }
-
-    pub fn redo(&mut self) {
-        self.history.redo(&mut self.scene);
-        self.fix_selection();
-    }
-
-    pub fn can_undo(&self) -> bool {
-        self.history.can_undo(&self.scene)
-    }
-
-    pub fn can_redo(&self) -> bool {
-        self.history.can_redo()
-    }
-
-    fn fix_selection(&mut self) {
-        if self.selected.is_some_and(|id| self.scene.get(id).is_none()) {
-            self.selected = None;
-        }
-    }
-
     pub fn snap_value(&self, v: Vec2) -> Vec2 {
         let grid = self.scene.grid;
         if self.snap && grid > 0.0 {
@@ -328,17 +122,5 @@ impl Workspace {
         } else {
             v
         }
-    }
-}
-
-fn track_history(
-    mut workspace: ResMut<Workspace>,
-    mouse: Res<ButtonInput<MouseButton>>,
-    area: Res<crate::view::UiArea>,
-) {
-    let settling = mouse.pressed(MouseButton::Left) || area.pointer_busy || area.keyboard_busy;
-    if !settling {
-        let workspace = &mut *workspace;
-        workspace.history.commit(&workspace.scene);
     }
 }

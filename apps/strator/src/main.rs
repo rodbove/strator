@@ -3,6 +3,7 @@ mod editor3d;
 mod history;
 mod i18n;
 mod images;
+mod intro;
 mod iso;
 mod launcher;
 mod model;
@@ -10,6 +11,7 @@ mod play;
 mod play3d;
 mod preview3d;
 mod recent;
+mod startup_view;
 mod view;
 mod workspace;
 
@@ -22,6 +24,7 @@ pub enum AppState {
     #[default]
     Launcher,
     Editor,
+    Intro,
     Play,
 }
 
@@ -53,6 +56,7 @@ fn main() {
         editor3d::plugin,
         play3d::plugin,
         preview3d::plugin,
+        intro::plugin,
     ))
     .add_systems(Last, close_requested)
     .run();

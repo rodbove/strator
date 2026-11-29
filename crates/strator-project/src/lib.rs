@@ -6,6 +6,7 @@ mod project;
 mod scene;
 mod scene3d;
 mod shared;
+mod startup;
 
 pub use characters::{CHARACTERS_FILE, CharacterLibrary, SavedCharacter};
 pub use error::ProjectError;
@@ -18,3 +19,7 @@ pub use scene3d::{
     TileMaterial,
 };
 pub use shared::{SharedLibrary, copy_character};
+pub use startup::{
+    Align, ButtonAction, CANVAS_HEIGHT, CANVAS_WIDTH, Item, ItemKind, MIN_ITEM_SIZE, PlayTest,
+    STARTUP_FILE, Screen, Skip, Startup,
+};

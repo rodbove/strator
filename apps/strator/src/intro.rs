@@ -1,0 +1,236 @@
+use bevy::prelude::*;
+use bevy_egui::{EguiContexts, EguiPrimaryContextPass, egui};
+use strator_project::{ButtonAction, ItemKind, Project, Screen};
+
+use crate::AppState;
+use crate::images::ImageCache;
+use crate::startup_view::{self, Layout};
+use crate::workspace::{SceneDoc, Workspace};
+
+#[derive(Debug, Clone)]
+enum Stage {
+    Strator,
+    Splash(Screen),
+    Menu(Screen),
+}
+
+#[derive(Resource)]
+pub struct IntroRun {
+    project: Project,
+    stages: Vec<Stage>,
+    assets: Vec<String>,
+    index: usize,
+    time: f32,
+    focus: Option<u64>,
+}
+
+#[derive(Resource, Debug, Clone, Default)]
+pub struct PlayChoice(pub Option<String>);
+
+pub fn plugin(app: &mut App) {
+    app.add_systems(
+        EguiPrimaryContextPass,
+        intro_ui
+            .run_if(in_state(AppState::Intro))
+            .run_if(resource_exists::<IntroRun>),
+    )
+    .add_systems(OnExit(AppState::Intro), |mut commands: Commands| {
+        commands.remove_resource::<IntroRun>();
+    });
+}
+
+pub fn chosen_scene<S: SceneDoc>(
+    ws: &Workspace<S>,
+    choice: Option<&PlayChoice>,
+) -> (String, Option<S>) {
+    let current = ws.current.clone().unwrap_or_default();
+    let Some(name) = choice
+        .and_then(|c| c.0.clone())
+        .filter(|name| *name != current)
+    else {
+        return (current, None);
+    };
+    match ws.project.load_scene::<S>(&name) {
+        Ok(scene) => (name, Some(scene)),
+        Err(e) => {
+            warn!("cannot open scene {name}: {e}");
+            (current, None)
+        }
+    }
+}
+
+pub fn begin<S: SceneDoc>(
+    ws: &Workspace<S>,
+    commands: &mut Commands,
+    next: &mut NextState<AppState>,
+) {
+    commands.remove_resource::<PlayChoice>();
+    let startup = &ws.startup;
+    let mut stages = Vec::new();
+    if startup.play_test.splashes {
+        stages.push(Stage::Strator);
+        stages.extend(startup.splashes.iter().cloned().map(Stage::Splash));
+    }
+    if startup.play_test.menu
+        && let Some(menu) = &startup.menu
+    {
+        stages.push(Stage::Menu(menu.clone()));
+    }
+    if stages.is_empty() {
+        next.set(AppState::Play);
+        return;
+    }
+    commands.insert_resource(IntroRun {
+        project: ws.project.clone(),
+        stages,
+        assets: startup_view::used_assets(startup),
+        index: 0,
+        time: 0.0,
+        focus: None,
+    });
+    next.set(AppState::Intro);
+}
+
+struct Pressed {
+    escape: bool,
+    any: bool,
+    confirm: bool,
+    up: bool,
+    down: bool,
+    click: Option<egui::Pos2>,
+}
+
+fn read_input(ctx: &egui::Context) -> Pressed {
+    ctx.input(|i| {
+        let key = |k| i.key_pressed(k);
+        Pressed {
+            escape: key(egui::Key::Escape),
+            any: i.events.iter().any(|e| {
+                matches!(
+                    e,
+                    egui::Event::Key {
+                        pressed: true,
+                        repeat: false,
+                        ..
+                    }
+                )
+            }) || i.pointer.any_click(),
+            confirm: key(egui::Key::Enter) || key(egui::Key::Space),
+            up: key(egui::Key::ArrowUp) || (key(egui::Key::Tab) && i.modifiers.shift),
+            down: key(egui::Key::ArrowDown) || (key(egui::Key::Tab) && !i.modifiers.shift),
+            click: i
+                .pointer
+                .primary_clicked()
+                .then(|| i.pointer.interact_pos())
+                .flatten(),
+        }
+    })
+}
+
+fn intro_ui(
+    mut contexts: EguiContexts,
+    mut run: ResMut<IntroRun>,
+    mut cache: ResMut<ImageCache>,
+    mut images: ResMut<Assets<Image>>,
+    mut next: ResMut<NextState<AppState>>,
+    mut commands: Commands,
+    time: Res<Time>,
+) -> Result {
+    let run = &mut *run;
+    let textures = startup_view::textures(
+        &run.assets,
+        &run.project,
+        &mut cache,
+        &mut images,
+        &mut contexts,
+    );
+    let ctx = contexts.ctx_mut()?;
+    let input = read_input(ctx);
+    if input.escape {
+        next.set(AppState::Editor);
+        return Ok(());
+    }
+    let Some(stage) = run.stages.get(run.index).cloned() else {
+        next.set(AppState::Play);
+        return Ok(());
+    };
+    run.time += time.delta_secs().min(0.1);
+    let area = ctx.viewport_rect();
+    let layout = Layout::fit(area);
+    let painter = ctx.layer_painter(egui::LayerId::background());
+    let mut advance = false;
+    match &stage {
+        Stage::Strator | Stage::Splash(_) => {
+            let screen = match &stage {
+                Stage::Splash(screen) => screen.clone(),
+                _ => startup_view::strator_screen(),
+            };
+            match stage {
+                Stage::Strator => startup_view::paint_strator(&painter, &layout),
+                _ => startup_view::paint(&painter, &layout, &screen, &textures, None),
+            }
+            startup_view::fade(&painter, screen.alpha(run.time));
+            let skipped = input.any && screen.skip.allowed(run.time);
+            advance = skipped || run.time >= screen.duration;
+        }
+        Stage::Menu(screen) => {
+            let buttons: Vec<u64> = screen.buttons().map(|b| b.id).collect();
+            let hovered = ctx.pointer_hover_pos().and_then(|pos| {
+                screen
+                    .buttons()
+                    .filter(|b| layout.rect(b.rect).contains(pos))
+                    .last()
+                    .map(|b| b.id)
+            });
+            if hovered.is_some() {
+                run.focus = hovered;
+            }
+            let step = |current: Option<u64>, delta: isize| -> Option<u64> {
+                if buttons.is_empty() {
+                    return None;
+                }
+                let index = current
+                    .and_then(|id| buttons.iter().position(|b| *b == id))
+                    .map_or(0, |i| {
+                        (i as isize + delta).rem_euclid(buttons.len() as isize) as usize
+                    });
+                Some(buttons[index])
+            };
+            if input.down {
+                run.focus = step(run.focus, 1);
+            }
+            if input.up {
+                run.focus = step(run.focus, -1);
+            }
+            let fade_in = (run.time / screen.fade.max(0.001)).clamp(0.0, 1.0);
+            startup_view::paint(&painter, &layout, screen, &textures, run.focus);
+            startup_view::fade(&painter, fade_in);
+            let clicked = input.click.and(hovered);
+            let pressed = if input.confirm { run.focus } else { None };
+            if let Some(id) = clicked.or(pressed)
+                && let Some(ItemKind::Button { action, .. }) = screen.get(id).map(|b| &b.kind)
+            {
+                match action {
+                    ButtonAction::Start => {
+                        commands.insert_resource(PlayChoice(None));
+                        next.set(AppState::Play);
+                    }
+                    ButtonAction::Scene(name) => {
+                        commands.insert_resource(PlayChoice(Some(name.clone())));
+                        next.set(AppState::Play);
+                    }
+                    ButtonAction::Quit => next.set(AppState::Editor),
+                }
+            }
+        }
+    }
+    if advance {
+        run.index += 1;
+        run.time = 0.0;
+        run.focus = None;
+        if run.index >= run.stages.len() {
+            next.set(AppState::Play);
+        }
+    }
+    Ok(())
+}

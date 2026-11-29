@@ -8,6 +8,7 @@ use strator_project::{Entity2d, EntityKind, ProjectKind};
 use super::canvas::{self, Canvas};
 use super::global;
 use super::library::{self, LibraryAction, Previews};
+use super::startup;
 use super::{Tool, Workspace};
 use crate::AppState;
 use crate::i18n::{self, t, tf};
@@ -91,9 +92,28 @@ fn editor_ui(
         .default_size(280.0)
         .resizable(true)
         .show(&mut root, |ui| {
-            egui::ScrollArea::vertical().show(ui, |ui| inspector(ui, ws, &show));
+            egui::ScrollArea::vertical().show(ui, |ui| {
+                if ws.startup_edit.is_some() {
+                    startup::inspector(ui, ws);
+                } else {
+                    inspector(ui, ws, &show);
+                }
+            });
         });
-    let viewport = Some(root.available_rect_before_wrap());
+    let mut startup_requests = startup::StartupRequests::default();
+    let viewport = if ws.startup_edit.is_some() {
+        let rect = root.available_rect_before_wrap();
+        let mut child = root.new_child(egui::UiBuilder::new().max_rect(rect));
+        startup::view(&mut child, ws, &thumbs, &mut startup_requests);
+        startup::shortcuts(ctx, ws);
+        None
+    } else {
+        Some(root.available_rect_before_wrap())
+    };
+    if startup_requests.import {
+        startup::import_images(ws, &mut visuals.cache);
+        canvas::refresh(&mut canvas);
+    }
 
     if ws.library_open
         && let Some(found) = library::window(ctx, ws, &show, &mut |_, _| {})
@@ -136,7 +156,7 @@ fn editor_ui(
     }
     if requests.play {
         if ws.current.is_some() {
-            next.set(AppState::Play);
+            crate::intro::begin(ws, &mut commands, &mut next);
         } else {
             ws.error(t("create_or_open_a_scene_first"));
         }
@@ -194,11 +214,15 @@ fn top_bar(root: &mut egui::Ui, ws: &mut Workspace, requests: &mut Requests) {
                 ws.redo();
             }
             ui.separator();
-            ui.selectable_value(&mut ws.tool, Tool::Select, t("select"))
-                .on_hover_text(t("v_select_move_and_resize"));
-            ui.selectable_value(&mut ws.tool, Tool::Block, t("draw_block"))
-                .on_hover_text(t("b_drag_to_draw_a_solid_block"));
+            if ws.startup_edit.is_none() {
+                ui.selectable_value(&mut ws.tool, Tool::Select, t("select"))
+                    .on_hover_text(t("v_select_move_and_resize"));
+                ui.selectable_value(&mut ws.tool, Tool::Block, t("draw_block"))
+                    .on_hover_text(t("b_drag_to_draw_a_solid_block"));
+            }
             ui.checkbox(&mut ws.snap, t("snap"));
+            ui.separator();
+            startup::toggle(ui, ws);
             ui.separator();
             if ui
                 .add_enabled(has_scene, egui::Button::new(t("play")))
@@ -207,6 +231,7 @@ fn top_bar(root: &mut egui::Ui, ws: &mut Workspace, requests: &mut Requests) {
             {
                 requests.play = true;
             }
+            startup::play_options(ui, ws);
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 if ui.button(t("close_project")).clicked() {
                     requests.close = true;

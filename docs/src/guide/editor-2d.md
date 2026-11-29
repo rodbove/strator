@@ -67,3 +67,8 @@ When nothing is selected, the Inspector shows the **Scene** settings:
 - Scroll to zoom.
 - Drag with the middle or the right mouse button to move the view.
 - Press **F** or **Home** to show all of the scene.
+
+## Startup screens
+
+Click **Startup screens** in the toolbar to edit the splash screens and the menu.
+See [Startup screens](startup-screens.md).

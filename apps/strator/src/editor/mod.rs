@@ -1,6 +1,7 @@
 mod canvas;
 pub mod global;
 pub mod library;
+pub mod startup;
 pub mod ui;
 
 use bevy::prelude::*;

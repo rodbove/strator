@@ -58,3 +58,8 @@ Click an empty area to show the **Scene** settings:
 The 3D library has **Characters** and **Movements**.
 To make and change movements, see [The movement editor](movement-editor.md).
 To use characters and movements in other projects, see [The shared library](shared-library.md).
+
+## Startup screens
+
+Click **Startup screens** in the toolbar to edit the splash screens and the menu.
+See [Startup screens](startup-screens.md).

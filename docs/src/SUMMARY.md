@@ -13,6 +13,7 @@
 - [Make an isometric 3D scene](tutorials/isometric-3d.md)
 - [Create and reuse characters](tutorials/characters.md)
 - [Make a character movement](tutorials/movement.md)
+- [Add a logo and a menu](tutorials/logo-and-menu.md)
 
 # Guide
 
@@ -20,6 +21,7 @@
 - [The 3D editor](guide/editor-3d.md)
 - [The movement editor](guide/movement-editor.md)
 - [The shared library](guide/shared-library.md)
+- [Startup screens](guide/startup-screens.md)
 - [Play mode](guide/play-mode.md)
 - [Languages](guide/languages.md)
 

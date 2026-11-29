@@ -4,6 +4,8 @@ Strator is a Rust game engine and game maker built on Bevy.
 It supports 2D and 3D games.
 It includes physics, world tools and editors.
 
+Read the tutorials and the documentation at <https://rodbove.github.io/strator/>.
+
 ## Run
 
 ```sh

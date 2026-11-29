@@ -1,0 +1,11 @@
+[book]
+title = "Strator"
+description = "Tutorials and documentation for the Strator game maker"
+authors = ["Rodrigo Mello"]
+language = "en"
+src = "src"
+
+[output.html]
+git-repository-url = "https://github.com/rodbove/strator"
+edit-url-template = "https://github.com/rodbove/strator/edit/master/docs/{path}"
+site-url = "/strator/"

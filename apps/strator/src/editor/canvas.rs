@@ -6,6 +6,7 @@ use strator_project::{Entity2d, EntityKind, Scene2d};
 
 use super::{Tool, Workspace};
 use crate::AppState;
+use crate::i18n::t;
 use crate::images::{self, ImageCache, Visuals};
 use crate::view::{self, MAX_ZOOM, MIN_ZOOM, UiArea, ViewCamera, WorldCamera};
 
@@ -324,7 +325,7 @@ fn begin_drag(workspace: &mut Workspace, world: Vec2, zoom: f32) -> Option<Drag>
         }
         Tool::Block => {
             if workspace.current.is_none() {
-                workspace.error("Create or open a scene first");
+                workspace.error(t("create_or_open_a_scene_first"));
                 return None;
             }
             Some(Drag::Draw {

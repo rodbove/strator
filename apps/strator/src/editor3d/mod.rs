@@ -6,6 +6,7 @@ use strator_library::character::CharacterLook;
 use strator_project::{Entity3d, EntityKind, Scene3d, TileMaterial};
 
 use crate::AppState;
+use crate::i18n::t;
 use crate::view::IsoMode;
 use crate::workspace::{SceneDoc, track_history};
 
@@ -32,25 +33,25 @@ impl Tool3d {
         Tool3d::Box,
     ];
 
-    pub fn label(self) -> &'static str {
+    pub fn label(self) -> String {
         match self {
-            Tool3d::Select => "Select",
-            Tool3d::Paint => "Paint tiles",
-            Tool3d::Raise => "Raise",
-            Tool3d::Lower => "Lower",
-            Tool3d::Erase => "Erase",
-            Tool3d::Box => "Box",
+            Tool3d::Select => t("select"),
+            Tool3d::Paint => t("paint_tiles"),
+            Tool3d::Raise => t("raise"),
+            Tool3d::Lower => t("lower"),
+            Tool3d::Erase => t("erase"),
+            Tool3d::Box => t("box"),
         }
     }
 
-    pub fn hint(self) -> &'static str {
+    pub fn hint(self) -> String {
         match self {
-            Tool3d::Select => "1 or V: select and drag entities",
-            Tool3d::Paint => "2 or B: drag to paint tiles with the brush",
-            Tool3d::Raise => "3: click a tile to raise it",
-            Tool3d::Lower => "4: click a tile to lower it",
-            Tool3d::Erase => "5 or X: drag to remove tiles",
-            Tool3d::Box => "6: click a surface to place a box",
+            Tool3d::Select => t("1_or_v_select_and_drag_entities"),
+            Tool3d::Paint => t("2_or_b_drag_to_paint_tiles_with_the"),
+            Tool3d::Raise => t("3_click_a_tile_to_raise_it"),
+            Tool3d::Lower => t("4_click_a_tile_to_lower_it"),
+            Tool3d::Erase => t("5_or_x_drag_to_remove_tiles"),
+            Tool3d::Box => t("6_click_a_surface_to_place_a_box"),
         }
     }
 }
@@ -109,11 +110,11 @@ impl SceneDoc for Scene3d {
 impl Workspace3d {
     pub fn add_entity(&mut self, entity: Entity3d) {
         if self.current.is_none() {
-            self.error("Create or open a scene first");
+            self.error(t("create_or_open_a_scene_first"));
             return;
         }
         if matches!(entity.kind, EntityKind::Player(_)) && self.scene.player().is_some() {
-            self.error("The scene already has a player");
+            self.error(t("the_scene_already_has_a_player"));
             return;
         }
         self.selected = Some(self.scene.add(entity));
@@ -130,7 +131,7 @@ impl Workspace3d {
             return;
         };
         if matches!(entity.kind, EntityKind::Player(_)) {
-            self.error("A scene can have only one player");
+            self.error(t("a_scene_can_have_only_one_player"));
             return;
         }
         let mut copy = entity;

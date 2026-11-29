@@ -4,12 +4,13 @@ Strator is a Rust game engine and game maker built on Bevy.
 It supports 2D and 3D games.
 It includes physics, world tools and editors.
 
-The first source of code is The Scene (`../the-scene`).
-Strator copies code from The Scene. It does not change The Scene.
+## Run
 
-## Status
+```sh
+cargo run -p strator
+```
 
-Phase 1. See [docs/phase-1.md](docs/phase-1.md).
+To open a project at start, give its folder: `cargo run -p strator -- <project folder>`.
 
 ## License
 

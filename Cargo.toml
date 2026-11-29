@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = []
+members = ["crates/*", "apps/*"]
 
 [workspace.package]
 version = "0.1.0"
@@ -10,10 +10,16 @@ license = "MIT OR Apache-2.0"
 publish = false
 
 [workspace.dependencies]
-glam = "0.33"
+glam = { version = "0.33", features = ["serde"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 rapier3d = "0.36"
+bevy = { version = "0.20", default-features = false, features = ["2d"] }
+bevy_egui = { version = "0.43", default-features = false, features = ["render", "default_fonts", "manage_clipboard"] }
+rfd = "0.18"
+strator-project = { path = "crates/strator-project" }
+strator-physics2d = { path = "crates/strator-physics2d" }
+strator-library = { path = "crates/strator-library" }
 
 [profile.dev]
 opt-level = 1

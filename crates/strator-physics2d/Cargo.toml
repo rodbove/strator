@@ -1,0 +1,11 @@
+[package]
+name = "strator-physics2d"
+description = "Engine-free 2D platformer physics for Strator"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+glam.workspace = true

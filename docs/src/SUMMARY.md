@@ -12,11 +12,14 @@
 - [Make a 2D platformer level](tutorials/platformer-2d.md)
 - [Make an isometric 3D scene](tutorials/isometric-3d.md)
 - [Create and reuse characters](tutorials/characters.md)
+- [Make a character movement](tutorials/movement.md)
 
 # Guide
 
 - [The 2D editor](guide/editor-2d.md)
 - [The 3D editor](guide/editor-3d.md)
+- [The movement editor](guide/movement-editor.md)
+- [The shared library](guide/shared-library.md)
 - [Play mode](guide/play-mode.md)
 - [Languages](guide/languages.md)
 

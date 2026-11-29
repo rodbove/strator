@@ -1,4 +1,5 @@
 mod canvas;
+pub mod global;
 pub mod library;
 pub mod ui;
 

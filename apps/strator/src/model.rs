@@ -5,7 +5,9 @@ use bevy::camera::visibility::RenderLayers;
 use bevy::mesh::{Indices, PrimitiveTopology};
 use bevy::prelude::*;
 use strator_library::character::CharacterLook;
-use strator_library::model::{self, Bone, MODEL_HEIGHT};
+use strator_library::model::{self, BONE_COUNT, Bone, MODEL_HEIGHT};
+use strator_library::motion::{self, Motion, MotionRef, Pose};
+use strator_project::MotionLibrary;
 
 #[derive(Resource, Default)]
 pub struct Palette3d {
@@ -14,25 +16,79 @@ pub struct Palette3d {
     materials: HashMap<[u8; 3], Handle<StandardMaterial>>,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Pose {
-    Idle,
-    Walk,
-    Jump,
-    Fall,
-}
-
 #[derive(Component)]
 pub struct Rig {
-    bones: [Entity; 6],
+    bones: [Entity; BONE_COUNT],
+}
+
+const BLEND_TIME: f32 = 0.12;
+
+#[derive(Component, Debug, Clone)]
+pub struct Animator {
+    current: MotionRef,
+    time: f32,
+    from: Option<Pose>,
+    blend: f32,
+    last: Pose,
+}
+
+impl Animator {
+    pub fn new(motion: MotionRef, offset: f32) -> Self {
+        Self {
+            current: motion,
+            time: offset,
+            from: None,
+            blend: 1.0,
+            last: Pose::default(),
+        }
+    }
+
+    pub fn play(&mut self, motion: MotionRef) {
+        if motion != self.current {
+            self.from = Some(self.last);
+            self.blend = 0.0;
+            self.time = 0.0;
+            self.current = motion;
+        }
+    }
+
+    pub fn current(&self) -> &MotionRef {
+        &self.current
+    }
+
+    pub fn finished(&self, library: &MotionLibrary) -> bool {
+        let motion = resolve(&self.current, library);
+        !motion.looping && self.time >= motion.duration()
+    }
+
+    pub fn update(&mut self, dt: f32, rate: f32, library: &MotionLibrary) -> Pose {
+        self.time += dt * rate;
+        self.blend = (self.blend + dt / BLEND_TIME).min(1.0);
+        let pose = resolve(&self.current, library).sample(self.time);
+        let pose = match self.from {
+            Some(from) if self.blend < 1.0 => from.lerp(&pose, self.blend),
+            _ => {
+                self.from = None;
+                pose
+            }
+        };
+        self.last = pose;
+        pose
+    }
+}
+
+pub fn resolve<'a>(motion: &MotionRef, library: &'a MotionLibrary) -> &'a Motion {
+    let found = match motion {
+        MotionRef::Builtin(id) => motion::builtin(id),
+        MotionRef::Project(id) => library.get(*id),
+    };
+    found
+        .or_else(|| motion::builtin("idle"))
+        .expect("idle is a built-in motion")
 }
 
 pub fn plugin(app: &mut App) {
     app.init_resource::<Palette3d>();
-}
-
-fn bone_index(bone: Bone) -> usize {
-    Bone::ALL.iter().position(|b| *b == bone).unwrap_or(0)
 }
 
 fn quantize(color: [f32; 3]) -> [u8; 3] {
@@ -186,9 +242,9 @@ pub fn spawn_character(
     let root = commands
         .spawn((transform, Visibility::default(), layers.clone()))
         .id();
-    let mut bones = [root; 6];
+    let mut bones = [root; BONE_COUNT];
     for bone in Bone::ALL {
-        let pivot = Vec3::from_array(bone.pivot());
+        let pivot = Vec3::from_array(bone.local_pivot());
         let entity = commands
             .spawn((
                 Transform::from_translation(pivot),
@@ -196,8 +252,9 @@ pub fn spawn_character(
                 layers.clone(),
             ))
             .id();
-        commands.entity(root).add_child(entity);
-        bones[bone_index(bone)] = entity;
+        let parent = bone.parent().map_or(root, |p| bones[p.index()]);
+        commands.entity(parent).add_child(entity);
+        bones[bone.index()] = entity;
     }
     for piece in model::pieces(look) {
         let material = palette.material(materials, piece.color);
@@ -209,53 +266,21 @@ pub fn spawn_character(
                 layers.clone(),
             ))
             .id();
-        commands
-            .entity(bones[bone_index(piece.bone)])
-            .add_child(child);
+        commands.entity(bones[piece.bone.index()]).add_child(child);
     }
     commands.entity(root).insert(Rig { bones });
     root
 }
 
-pub fn apply_pose(rig: &Rig, pose: Pose, time: f32, transforms: &mut Query<&mut Transform>) {
-    let swing = (time * 9.0).sin();
-    let breathe = (time * 2.0).sin();
-    let rotations: [(Bone, Quat); 5] = match pose {
-        Pose::Idle => [
-            (Bone::Head, Quat::from_rotation_x(breathe * 0.02)),
-            (Bone::ArmLeft, Quat::from_rotation_z(0.05 + breathe * 0.02)),
-            (
-                Bone::ArmRight,
-                Quat::from_rotation_z(-0.05 - breathe * 0.02),
-            ),
-            (Bone::LegLeft, Quat::IDENTITY),
-            (Bone::LegRight, Quat::IDENTITY),
-        ],
-        Pose::Walk => [
-            (Bone::Head, Quat::IDENTITY),
-            (Bone::ArmLeft, Quat::from_rotation_x(-swing * 0.6)),
-            (Bone::ArmRight, Quat::from_rotation_x(swing * 0.6)),
-            (Bone::LegLeft, Quat::from_rotation_x(swing * 0.7)),
-            (Bone::LegRight, Quat::from_rotation_x(-swing * 0.7)),
-        ],
-        Pose::Jump => [
-            (Bone::Head, Quat::from_rotation_x(-0.1)),
-            (Bone::ArmLeft, Quat::from_rotation_x(-2.6)),
-            (Bone::ArmRight, Quat::from_rotation_x(-2.6)),
-            (Bone::LegLeft, Quat::from_rotation_x(-0.5)),
-            (Bone::LegRight, Quat::from_rotation_x(0.3)),
-        ],
-        Pose::Fall => [
-            (Bone::Head, Quat::IDENTITY),
-            (Bone::ArmLeft, Quat::from_rotation_z(1.2)),
-            (Bone::ArmRight, Quat::from_rotation_z(-1.2)),
-            (Bone::LegLeft, Quat::from_rotation_x(-0.2)),
-            (Bone::LegRight, Quat::from_rotation_x(0.2)),
-        ],
-    };
-    for (bone, rotation) in rotations {
-        if let Ok(mut transform) = transforms.get_mut(rig.bones[bone_index(bone)]) {
-            transform.rotation = rotation;
+pub fn apply_pose(rig: &Rig, pose: &Pose, transforms: &mut Query<&mut Transform>) {
+    for bone in Bone::ALL {
+        let Ok(mut transform) = transforms.get_mut(rig.bones[bone.index()]) else {
+            continue;
+        };
+        let [x, y, z] = pose.bones[bone.index()].map(f32::to_radians);
+        transform.rotation = Quat::from_euler(EulerRot::XYZ, x, y, z);
+        if bone == Bone::Hips {
+            transform.translation = Vec3::from_array(bone.local_pivot()) + Vec3::Y * pose.lift;
         }
     }
 }

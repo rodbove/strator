@@ -44,3 +44,12 @@ Do one of these steps:
 3. To make a copy, click **Duplicate**.
 4. To remove the character from the library, click **Delete**.
    Characters that are already in scenes do not change.
+
+## Use a character in a different project
+
+1. Select the character in the **Character library** window.
+2. Click **Export**.
+3. Open the other project.
+4. Click **Shared library** in the **Library** title, and then click **Import** next to the character.
+
+See [The shared library](../guide/shared-library.md).

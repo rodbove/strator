@@ -111,7 +111,9 @@ fn spawn(mut commands: Commands) {
         }
         .build(),
         Transform::from_xyz(4.0, 10.0, 6.0).looking_at(Vec3::ZERO, Vec3::Y),
-        RenderLayers::layer(0).with(crate::preview3d::PREVIEW_LAYER),
+        RenderLayers::layer(0)
+            .with(crate::preview3d::PREVIEW_LAYERS[0])
+            .with(crate::preview3d::PREVIEW_LAYERS[1]),
         Sun,
     ));
 }

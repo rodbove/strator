@@ -6,6 +6,8 @@ use std::sync::{LazyLock, RwLock};
 use serde::{Deserialize, Serialize};
 use strator_i18n::{Catalog, Translator};
 use strator_library::character::Part;
+use strator_library::model::Bone;
+use strator_library::motion::Slot;
 use strator_project::{EntityKind, Movement, TileMaterial};
 
 use crate::recent::config_dir;
@@ -141,6 +143,18 @@ pub fn movement(movement: Movement) -> String {
     t(&format!("movement_{index}"))
 }
 
+pub fn bone(bone: Bone) -> String {
+    t(&format!("bone_{}", bone.id()))
+}
+
+pub fn slot(slot: Slot) -> String {
+    t(&format!("slot_{}", slot.id()))
+}
+
+pub fn builtin_motion(id: &str) -> String {
+    t(&format!("motion_{id}"))
+}
+
 pub fn kind(kind: &EntityKind) -> String {
     t(match kind {
         EntityKind::Block => "block",
@@ -155,6 +169,7 @@ mod tests {
     use std::path::Path;
 
     use strator_library::character::STYLE_COUNT;
+    use strator_library::motion;
 
     use super::*;
 
@@ -216,6 +231,15 @@ mod tests {
         }
         for index in 0..Movement::ALL.len() {
             keys.insert(format!("movement_{index}"));
+        }
+        for bone in Bone::ALL {
+            keys.insert(format!("bone_{}", bone.id()));
+        }
+        for slot in Slot::ALL {
+            keys.insert(format!("slot_{}", slot.id()));
+        }
+        for (id, _) in motion::builtins() {
+            keys.insert(format!("motion_{id}"));
         }
         keys
     }

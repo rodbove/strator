@@ -6,6 +6,7 @@ use strator_library::character::CharacterLook;
 use strator_project::{Entity2d, EntityKind, ProjectKind};
 
 use super::canvas::{self, Canvas};
+use super::global;
 use super::library::{self, LibraryAction, Previews};
 use super::{Tool, Workspace};
 use crate::AppState;
@@ -95,11 +96,15 @@ fn editor_ui(
     let viewport = Some(root.available_rect_before_wrap());
 
     if ws.library_open
-        && let Some(found) = library::window(ctx, ws, &show)
+        && let Some(found) = library::window(ctx, ws, &show, &mut |_, _| {})
     {
         action = Some(found);
     }
-    if let Some(LibraryAction::AddToScene { name, look }) = action {
+    if let Some(global::GlobalAction::ImportAsset(name)) = global::window(ctx, ws, false, true) {
+        ws.import_asset_from_shared(&name, &mut visuals.cache);
+        canvas::refresh(&mut canvas);
+    }
+    if let Some(LibraryAction::AddToScene { name, look, .. }) = action {
         let mut entity = Entity2d::npc(ws.snap_value(view.center), look);
         entity.name = name;
         ws.add_entity(entity);
@@ -381,6 +386,13 @@ fn assets_section(
                 {
                     ws.dialog = Some(Dialog::DeleteAsset { name: name.clone() });
                 }
+                if ui
+                    .small_button(t("export"))
+                    .on_hover_text(t("export_hint"))
+                    .clicked()
+                {
+                    ws.export_asset(&name);
+                }
                 let can_place = ws.current.is_some();
                 if ui
                     .add_enabled(can_place, egui::Button::new(t("place")).small())
@@ -400,7 +412,7 @@ fn library_section(
     thumbs: &HashMap<String, (egui::TextureId, Vec2)>,
     requests: &mut Requests,
 ) {
-    ui.strong(t("library"));
+    library::section_title(ui, &t("library"), |ui| library::shared_button(ui, ws));
     library::characters_section(ui, ws);
     ui.add_space(6.0);
     assets_section(ui, ws, thumbs, requests);

@@ -1,6 +1,7 @@
 use bevy::prelude::*;
 use bevy::window::PrimaryWindow;
 use bevy_egui::{EguiContexts, EguiPrimaryContextPass, egui};
+use strator_library::motion::{MotionSet, Slot};
 use strator_physics3d::{Aabb, Body, Grid, Input, Params, find_path};
 use strator_project::{EntityKind, Scene3d, TILE_STEP, TileMaterial};
 
@@ -8,12 +9,14 @@ use crate::AppState;
 use crate::editor3d::{Workspace3d, pick_point, spawn_scene};
 use crate::i18n::{t, tf};
 use crate::iso::{self, IsoCamera, IsoView};
-use crate::model::{self, Palette3d, Pose, Rig};
+use crate::model::{self, Animator, Palette3d, Rig};
 use crate::view::{self, UiArea};
 
 const MAX_DT: f32 = 1.0 / 30.0;
 const FALL_MARGIN: f32 = 20.0;
 const ARRIVE: f32 = 0.12;
+const RUN_FACTOR: f32 = 1.8;
+const LAND_AIR_TIME: f32 = 0.25;
 
 #[derive(Component)]
 struct PlayEntity;
@@ -25,13 +28,10 @@ struct Player3d {
     spawn: Vec3,
     size: Vec3,
     yaw: f32,
-    time: f32,
     route: Vec<Vec2>,
-}
-
-#[derive(Component)]
-struct Idle3d {
-    time: f32,
+    motions: MotionSet,
+    air_time: f32,
+    landing: bool,
 }
 
 #[derive(Resource)]
@@ -129,12 +129,23 @@ fn start(
             match entity.kind {
                 EntityKind::Player(settings) => {
                     has_player = true;
-                    player_spawned = Some((spawned, entity.position, entity.size, settings));
+                    player_spawned = Some((
+                        spawned,
+                        entity.position,
+                        entity.size,
+                        settings,
+                        entity.motions.clone(),
+                    ));
+                    if entity.character.is_some() {
+                        let idle = entity.motions.get(Slot::Idle);
+                        commands.entity(spawned).insert(Animator::new(idle, 0.0));
+                    }
                 }
                 _ if entity.character.is_some() => {
-                    commands.entity(spawned).insert(Idle3d {
-                        time: entity.id as f32 * 0.37,
-                    });
+                    let idle = entity.motions.get(Slot::Idle);
+                    commands
+                        .entity(spawned)
+                        .insert(Animator::new(idle, entity.id as f32 * 0.37));
                 }
                 _ => {}
             }
@@ -142,7 +153,7 @@ fn start(
     );
 
     let params_climb = Params::new(scene.gravity, 1.0, 1.0).step_height;
-    if let Some((spawned, position, size, settings)) = player_spawned {
+    if let Some((spawned, position, size, settings, motions)) = player_spawned {
         let params = Params::new(scene.gravity, settings.speed, settings.jump_speed);
         commands.entity(spawned).insert(Player3d {
             body: Body::new(position, size),
@@ -150,8 +161,10 @@ fn start(
             spawn: position,
             size,
             yaw: 0.0,
-            time: 0.0,
             route: Vec::new(),
+            motions,
+            air_time: 0.0,
+            landing: false,
         });
         view.focus = Vec3::new(position.x, 0.0, position.z);
         view.height = view.height.min(14.0);
@@ -272,6 +285,12 @@ fn keyboard_direction(keys: &ButtonInput<KeyCode>, view: &IsoView) -> Vec2 {
     (view.forward() * forward + view.right() * right).normalize_or_zero()
 }
 
+type PlayerParts = (
+    &'static mut Player3d,
+    Option<(&'static Rig, &'static mut Animator)>,
+    Entity,
+);
+
 #[allow(clippy::too_many_arguments)]
 fn simulate(
     time: Res<Time>,
@@ -280,7 +299,7 @@ fn simulate(
     mut session: ResMut<Session3d>,
     mut view: ResMut<IsoView>,
     mut gizmos: Gizmos,
-    mut players: Query<(&mut Player3d, Option<&Rig>, Entity)>,
+    mut players: Query<PlayerParts>,
     mut transforms: Query<&mut Transform>,
 ) {
     let dt = time.delta_secs().min(MAX_DT);
@@ -318,7 +337,13 @@ fn simulate(
             jump_pressed: keys.any_just_pressed(jump_keys),
             jump_held: keys.any_pressed(jump_keys),
         };
-        player.body.step(&session.solids, input, &player.params, dt);
+        let running = keys.any_pressed([KeyCode::ShiftLeft, KeyCode::ShiftRight]);
+        let mut params = player.params;
+        if running {
+            params.speed *= RUN_FACTOR;
+        }
+        let was_grounded = player.body.grounded;
+        player.body.step(&session.solids, input, &params, dt);
         if player.body.aabb.center.y < session.kill_y {
             player.body = Body::new(player.spawn, player.size);
             player.route.clear();
@@ -333,18 +358,16 @@ fn simulate(
             }
             player.yaw += delta * (1.0 - (-16.0 * dt).exp());
         }
-        let pose = if !body.grounded {
-            if body.velocity.y > 0.0 {
-                Pose::Jump
-            } else {
-                Pose::Fall
+        let speed = flat.length();
+        if body.grounded {
+            if !was_grounded && player.air_time > LAND_AIR_TIME {
+                player.landing = true;
             }
-        } else if flat.length() > 0.3 {
-            Pose::Walk
+            player.air_time = 0.0;
         } else {
-            Pose::Idle
-        };
-        player.time += dt;
+            player.air_time += dt;
+            player.landing = false;
+        }
         let position = body.aabb.center;
         if let Ok(mut transform) = transforms.get_mut(entity) {
             *transform = match rig {
@@ -352,8 +375,38 @@ fn simulate(
                 None => Transform::from_translation(position).with_scale(player.size),
             };
         }
-        if let Some(rig) = rig {
-            model::apply_pose(rig, pose, player.time, &mut transforms);
+        if let Some((rig, mut animator)) = rig {
+            let walk_speed = player.params.speed.max(0.1);
+            let land = player.motions.get(Slot::Land);
+            if player.landing
+                && (speed > walk_speed * 0.5
+                    || (*animator.current() == land && animator.finished(&workspace.motions)))
+            {
+                player.landing = false;
+            }
+            let slot = if !body.grounded {
+                if body.velocity.y > 0.0 {
+                    Slot::Jump
+                } else {
+                    Slot::Fall
+                }
+            } else if player.landing {
+                Slot::Land
+            } else if speed > walk_speed * 1.15 {
+                Slot::Run
+            } else if speed > 0.3 {
+                Slot::Walk
+            } else {
+                Slot::Idle
+            };
+            animator.play(player.motions.get(slot));
+            let rate = match slot {
+                Slot::Walk => (speed / walk_speed).clamp(0.5, 1.5),
+                Slot::Run => (speed / (walk_speed * RUN_FACTOR)).clamp(0.6, 1.5),
+                _ => 1.0,
+            };
+            let pose = animator.update(dt, rate, &workspace.motions);
+            model::apply_pose(rig, &pose, &mut transforms);
         }
         let follow = 1.0 - (-6.0 * dt).exp();
         view.focus = view
@@ -374,12 +427,13 @@ fn simulate(
 
 fn animate_idle(
     time: Res<Time>,
-    mut idle: Query<(&mut Idle3d, &Rig)>,
+    workspace: Res<Workspace3d>,
+    mut idle: Query<(&mut Animator, &Rig), Without<Player3d>>,
     mut transforms: Query<&mut Transform>,
 ) {
-    for (mut state, rig) in &mut idle {
-        state.time += time.delta_secs();
-        model::apply_pose(rig, Pose::Idle, state.time, &mut transforms);
+    for (mut animator, rig) in &mut idle {
+        let pose = animator.update(time.delta_secs(), 1.0, &workspace.motions);
+        model::apply_pose(rig, &pose, &mut transforms);
     }
 }
 
@@ -412,6 +466,7 @@ fn play_ui(
                 if movement.click() {
                     help.push(t("click_walk_there"));
                 }
+                help.push(t("shift_run"));
                 help.extend([
                     t("space_jump"),
                     t("q_e_rotate"),

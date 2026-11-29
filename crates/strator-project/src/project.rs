@@ -5,7 +5,10 @@ use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 
 use crate::error::invalid;
-use crate::{CHARACTERS_FILE, CharacterLibrary, ProjectError, Scene2d, Scene3d, validate_name};
+use crate::{
+    CHARACTERS_FILE, CharacterLibrary, MOTIONS_FILE, MotionLibrary, ProjectError, Scene2d, Scene3d,
+    validate_name,
+};
 
 pub const MANIFEST_FILE: &str = "strator.json";
 pub const SCENES_DIR: &str = "scenes";
@@ -116,11 +119,7 @@ impl Project {
     }
 
     pub fn load_characters(&self) -> Result<CharacterLibrary, ProjectError> {
-        match fs::read_to_string(self.root.join(CHARACTERS_FILE)) {
-            Ok(text) => Ok(serde_json::from_str(&text)?),
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(CharacterLibrary::default()),
-            Err(e) => Err(e.into()),
-        }
+        read_json_or_default(&self.root.join(CHARACTERS_FILE))
     }
 
     pub fn save_characters(&self, library: &CharacterLibrary) -> Result<(), ProjectError> {
@@ -203,23 +202,15 @@ impl Project {
     }
 
     pub fn import_asset(&self, source: &Path) -> Result<String, ProjectError> {
-        let ext = extension(source)
-            .filter(|ext| is_image_ext(ext))
-            .ok_or_else(|| invalid("only PNG and JPEG images are supported"))?;
-        let stem = source
-            .file_stem()
-            .and_then(|s| s.to_str())
-            .map(sanitize)
-            .filter(|s| !s.is_empty())
-            .unwrap_or_else(|| "asset".into());
-        let mut name = format!("{stem}.{ext}");
-        let mut n = 2;
-        while self.asset_path(&name).exists() {
-            name = format!("{stem}-{n}.{ext}");
-            n += 1;
-        }
-        fs::copy(source, self.asset_path(&name))?;
-        Ok(name)
+        copy_image(&self.root.join(ASSETS_DIR), source)
+    }
+
+    pub fn load_motions(&self) -> Result<MotionLibrary, ProjectError> {
+        read_json_or_default(&self.root.join(MOTIONS_FILE))
+    }
+
+    pub fn save_motions(&self, library: &MotionLibrary) -> Result<(), ProjectError> {
+        write_json(&self.root.join(MOTIONS_FILE), library)
     }
 
     pub fn delete_asset(&self, name: &str) -> Result<(), ProjectError> {
@@ -231,7 +222,38 @@ impl Project {
     }
 }
 
-fn write_json<T: Serialize>(path: &Path, value: &T) -> Result<(), ProjectError> {
+pub(crate) fn copy_image(dir: &Path, source: &Path) -> Result<String, ProjectError> {
+    fs::create_dir_all(dir)?;
+    let ext = extension(source)
+        .filter(|ext| is_image_ext(ext))
+        .ok_or_else(|| invalid("only PNG and JPEG images are supported"))?;
+    let stem = source
+        .file_stem()
+        .and_then(|s| s.to_str())
+        .map(sanitize)
+        .filter(|s| !s.is_empty())
+        .unwrap_or_else(|| "asset".into());
+    let mut name = format!("{stem}.{ext}");
+    let mut n = 2;
+    while dir.join(&name).exists() {
+        name = format!("{stem}-{n}.{ext}");
+        n += 1;
+    }
+    fs::copy(source, dir.join(&name))?;
+    Ok(name)
+}
+
+pub(crate) fn read_json_or_default<T: DeserializeOwned + Default>(
+    path: &Path,
+) -> Result<T, ProjectError> {
+    match fs::read_to_string(path) {
+        Ok(text) => Ok(serde_json::from_str(&text)?),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(T::default()),
+        Err(e) => Err(e.into()),
+    }
+}
+
+pub(crate) fn write_json<T: Serialize>(path: &Path, value: &T) -> Result<(), ProjectError> {
     let text = serde_json::to_string_pretty(value)?;
     let tmp = path.with_extension("tmp");
     fs::write(&tmp, text + "\n")?;
@@ -239,7 +261,10 @@ fn write_json<T: Serialize>(path: &Path, value: &T) -> Result<(), ProjectError> 
     Ok(())
 }
 
-fn list_files(dir: &Path, keep: impl Fn(&str) -> bool) -> Result<Vec<String>, ProjectError> {
+pub(crate) fn list_files(
+    dir: &Path,
+    keep: impl Fn(&str) -> bool,
+) -> Result<Vec<String>, ProjectError> {
     let mut names = Vec::new();
     for entry in fs::read_dir(dir)? {
         let entry = entry?;
@@ -264,7 +289,7 @@ fn extension(path: &Path) -> Option<String> {
         .map(str::to_ascii_lowercase)
 }
 
-fn is_image_ext(ext: &str) -> bool {
+pub(crate) fn is_image_ext(ext: &str) -> bool {
     IMAGE_EXTS.contains(&ext)
 }
 

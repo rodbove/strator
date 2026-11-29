@@ -1,6 +1,7 @@
 use glam::Vec3;
 use serde::{Deserialize, Serialize};
 use strator_library::character::CharacterLook;
+use strator_library::motion::MotionSet;
 
 use crate::{EntityKind, PlayerSettings};
 
@@ -127,6 +128,8 @@ pub struct Entity3d {
     pub color: [f32; 3],
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub character: Option<CharacterLook>,
+    #[serde(default, skip_serializing_if = "MotionSet::is_default")]
+    pub motions: MotionSet,
     pub kind: EntityKind,
 }
 
@@ -240,6 +243,7 @@ impl Entity3d {
             size,
             color: TileMaterial::Wood.color(),
             character: None,
+            motions: MotionSet::default(),
             kind: EntityKind::Block,
         }
     }
@@ -252,6 +256,7 @@ impl Entity3d {
             size: MODEL_SIZE,
             color: [1.0, 1.0, 1.0],
             character: Some(CharacterLook::default()),
+            motions: MotionSet::default(),
             kind: EntityKind::Player(PlayerSettings::default_3d()),
         }
     }
@@ -264,6 +269,7 @@ impl Entity3d {
             size: MODEL_SIZE,
             color: [1.0, 1.0, 1.0],
             character: Some(look),
+            motions: MotionSet::default(),
             kind: EntityKind::Decor,
         }
     }

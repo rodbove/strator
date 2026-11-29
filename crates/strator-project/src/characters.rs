@@ -1,5 +1,8 @@
 use serde::{Deserialize, Serialize};
 use strator_library::character::CharacterLook;
+use strator_library::motion::MotionSet;
+
+use crate::names::unique_name;
 
 pub const CHARACTERS_FILE: &str = "characters.json";
 
@@ -8,6 +11,8 @@ pub struct SavedCharacter {
     pub id: u64,
     pub name: String,
     pub look: CharacterLook,
+    #[serde(default, skip_serializing_if = "MotionSet::is_default")]
+    pub motions: MotionSet,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
@@ -17,9 +22,18 @@ pub struct CharacterLibrary {
 
 impl CharacterLibrary {
     pub fn add(&mut self, name: &str, look: CharacterLook) -> u64 {
+        self.add_with_motions(name, look, MotionSet::default())
+    }
+
+    pub fn add_with_motions(&mut self, name: &str, look: CharacterLook, motions: MotionSet) -> u64 {
         let id = self.characters.iter().map(|c| c.id).max().unwrap_or(0) + 1;
         let name = self.unique_name(name);
-        self.characters.push(SavedCharacter { id, name, look });
+        self.characters.push(SavedCharacter {
+            id,
+            name,
+            look,
+            motions,
+        });
         id
     }
 
@@ -37,18 +51,9 @@ impl CharacterLibrary {
     }
 
     pub fn unique_name(&self, base: &str) -> String {
-        let base = match base.trim() {
-            "" => "Character",
-            trimmed => trimmed,
-        };
-        let taken = |name: &str| self.characters.iter().any(|c| c.name == name);
-        if !taken(base) {
-            return base.to_string();
-        }
-        (2..)
-            .map(|n| format!("{base} {n}"))
-            .find(|name| !taken(name))
-            .unwrap_or_else(|| base.to_string())
+        unique_name(base, "Character", |name| {
+            self.characters.iter().any(|c| c.name == name)
+        })
     }
 }
 

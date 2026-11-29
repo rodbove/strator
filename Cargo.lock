@@ -5235,10 +5235,19 @@ dependencies = [
  "rfd",
  "serde",
  "serde_json",
+ "strator-i18n",
  "strator-library",
  "strator-physics2d",
  "strator-physics3d",
  "strator-project",
+]
+
+[[package]]
+name = "strator-i18n"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
 ]
 
 [[package]]

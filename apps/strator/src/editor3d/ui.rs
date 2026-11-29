@@ -8,6 +8,7 @@ use super::{Brush, Tool3d, Workspace3d};
 use crate::AppState;
 use crate::editor::library::{self, LibraryAction};
 use crate::editor::ui as shared;
+use crate::i18n::{self, t, tf};
 use crate::images::ImageCache;
 use crate::iso::IsoView;
 use crate::preview3d::ModelPreview;
@@ -65,7 +66,7 @@ fn editor_ui(
                 ui.separator();
                 action = entities_section(ui, ws, &view);
                 ui.separator();
-                ui.strong("Library");
+                ui.strong(t("library"));
                 library::characters_section(ui, ws);
             });
         });
@@ -96,7 +97,7 @@ fn editor_ui(
         if ws.current.is_some() {
             next.set(AppState::Play);
         } else {
-            ws.error("Create or open a scene first");
+            ws.error(t("create_or_open_a_scene_first"));
         }
     }
     if requests.close {
@@ -117,26 +118,26 @@ fn top_bar(root: &mut egui::Ui, ws: &mut Workspace3d, view: &mut IsoView, reques
             let title = match &ws.current {
                 Some(name) if ws.dirty() => format!("{name} *"),
                 Some(name) => name.clone(),
-                None => "No scene".into(),
+                None => t("no_scene"),
             };
             ui.label(title);
             ui.separator();
             if ui
-                .add_enabled(ws.dirty(), egui::Button::new("Save"))
+                .add_enabled(ws.dirty(), egui::Button::new(t("save")))
                 .on_hover_text("Ctrl+S")
                 .clicked()
             {
                 ws.save();
             }
             if ui
-                .add_enabled(ws.can_undo(), egui::Button::new("Undo"))
+                .add_enabled(ws.can_undo(), egui::Button::new(t("undo")))
                 .on_hover_text("Ctrl+Z")
                 .clicked()
             {
                 ws.undo();
             }
             if ui
-                .add_enabled(ws.can_redo(), egui::Button::new("Redo"))
+                .add_enabled(ws.can_redo(), egui::Button::new(t("redo")))
                 .on_hover_text("Ctrl+Shift+Z")
                 .clicked()
             {
@@ -147,32 +148,32 @@ fn top_bar(root: &mut egui::Ui, ws: &mut Workspace3d, view: &mut IsoView, reques
                 ui.selectable_value(&mut ws.tool, tool, tool.label())
                     .on_hover_text(tool.hint());
             }
-            ui.checkbox(&mut ws.snap, "Snap");
+            ui.checkbox(&mut ws.snap, t("snap"));
             ui.separator();
             if ui
                 .button("⟲")
-                .on_hover_text("Q: rotate view left")
+                .on_hover_text(t("q_rotate_view_left"))
                 .clicked()
             {
                 view.rotate(-1);
             }
             if ui
                 .button("⟳")
-                .on_hover_text("E: rotate view right")
+                .on_hover_text(t("e_rotate_view_right"))
                 .clicked()
             {
                 view.rotate(1);
             }
             ui.separator();
             if ui
-                .add_enabled(ws.current.is_some(), egui::Button::new("Play"))
+                .add_enabled(ws.current.is_some(), egui::Button::new(t("play")))
                 .on_hover_text("F5")
                 .clicked()
             {
                 requests.play = true;
             }
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                if ui.button("Close project").clicked() {
+                if ui.button(t("close_project")).clicked() {
                     requests.close = true;
                 }
             });
@@ -191,11 +192,17 @@ fn status_bar(root: &mut egui::Ui, ws: &Workspace3d, canvas: &Canvas3d, view: &I
                 }
             }
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                ui.monospace(format!("view {:.0}", view.height));
+                ui.monospace(tf(
+                    "status_view",
+                    &[("size", &format!("{:.0}", view.height))],
+                ));
                 match canvas.hover {
                     Some(Target::Tile { x, z, .. }) => {
                         let height = ws.scene.tile(x, z).map_or(0, |t| t.height);
-                        ui.monospace(format!("tile {x}, {z}  height {height}"));
+                        ui.monospace(tf(
+                            "status_tile",
+                            &[("x", &x), ("z", &z), ("height", &height)],
+                        ));
                     }
                     Some(target) => {
                         let p = target.point();
@@ -221,17 +228,17 @@ fn entities_section(
 ) -> Option<LibraryAction> {
     let mut action = None;
     let open = ws.current.is_some();
-    library::section_title(ui, "Entities", |ui| {
+    library::section_title(ui, &t("entities"), |ui| {
         ui.add_enabled_ui(open, |ui| {
             ui.menu_button("+", |ui| {
-                if ui.button("Box").clicked() {
+                if ui.button(t("box")).clicked() {
                     let at = spawn_point(ws, view, Vec3::ONE);
                     ws.add_entity(Entity3d::block(at, Vec3::ONE));
                     ui.close();
                 }
                 let has_player = ws.scene.player().is_some();
                 if ui
-                    .add_enabled(!has_player, egui::Button::new("Player"))
+                    .add_enabled(!has_player, egui::Button::new(t("player")))
                     .clicked()
                 {
                     let at = spawn_point(ws, view, MODEL_SIZE);
@@ -239,22 +246,22 @@ fn entities_section(
                     ui.close();
                 }
                 ui.separator();
-                ui.menu_button("Character", |ui| {
+                ui.menu_button(t("character"), |ui| {
                     action = library::character_menu(ui, ws);
                 });
             })
             .response
-            .on_hover_text("Add to the scene");
+            .on_hover_text(t("add_to_the_scene"));
         });
     });
     if !open {
-        ui.weak("Open a scene to edit it.");
+        ui.weak(t("open_a_scene_to_edit_it"));
         return None;
     }
-    ui.weak(format!("{} tiles", ws.scene.tiles.len()));
+    ui.weak(tf("tile_count", &[("count", &ws.scene.tiles.len())]));
     let mut clicked = None;
     for entity in ws.scene.entities.iter().rev() {
-        let text = format!("{}  ·  {}", entity.name, entity.kind.label());
+        let text = format!("{}  ·  {}", entity.name, i18n::kind(&entity.kind));
         if ui
             .selectable_label(ws.selected == Some(entity.id), text)
             .clicked()
@@ -271,8 +278,8 @@ fn entities_section(
 
 fn inspector(ui: &mut egui::Ui, ws: &mut Workspace3d, brush: &mut Brush, show: library::ShowLook) {
     if ws.current.is_none() {
-        ui.strong("Inspector");
-        ui.weak("Nothing selected.");
+        ui.strong(t("inspector"));
+        ui.weak(t("nothing_selected"));
         return;
     }
     if matches!(ws.tool, Tool3d::Paint) {
@@ -284,24 +291,24 @@ fn inspector(ui: &mut egui::Ui, ws: &mut Workspace3d, brush: &mut Brush, show: l
         return;
     };
     let entity = ws.scene.get_mut(id).expect("selected entity exists");
-    ui.strong(format!("{} #{}", entity.kind.label(), entity.id));
+    ui.strong(format!("{} #{}", i18n::kind(&entity.kind), entity.id));
     ui.add_space(4.0);
     egui::Grid::new("inspector3d")
         .num_columns(2)
         .spacing([10.0, 6.0])
         .show(ui, |ui| {
-            ui.label("Name");
+            ui.label(t("name"));
             ui.text_edit_singleline(&mut entity.name);
             ui.end_row();
 
             if !matches!(entity.kind, EntityKind::Player(_)) {
-                ui.label("Type");
+                ui.label(t("type"));
                 let mut solid = entity.kind == EntityKind::Block;
                 egui::ComboBox::from_id_salt("kind3d")
-                    .selected_text(entity.kind.label())
+                    .selected_text(i18n::kind(&entity.kind))
                     .show_ui(ui, |ui| {
-                        ui.selectable_value(&mut solid, true, "Block (solid)");
-                        ui.selectable_value(&mut solid, false, "Decor (no collision)");
+                        ui.selectable_value(&mut solid, true, t("block_solid"));
+                        ui.selectable_value(&mut solid, false, t("decor_no_collision"));
                     });
                 entity.kind = if solid {
                     EntityKind::Block
@@ -311,7 +318,7 @@ fn inspector(ui: &mut egui::Ui, ws: &mut Workspace3d, brush: &mut Brush, show: l
                 ui.end_row();
             }
 
-            ui.label("Position");
+            ui.label(t("position"));
             ui.horizontal(|ui| {
                 for (axis, value) in [
                     ("x ", &mut entity.position.x),
@@ -323,7 +330,7 @@ fn inspector(ui: &mut egui::Ui, ws: &mut Workspace3d, brush: &mut Brush, show: l
             });
             ui.end_row();
 
-            ui.label("Size");
+            ui.label(t("size"));
             ui.horizontal(|ui| {
                 for (axis, value) in [
                     ("w ", &mut entity.size.x),
@@ -341,20 +348,20 @@ fn inspector(ui: &mut egui::Ui, ws: &mut Workspace3d, brush: &mut Brush, show: l
             ui.end_row();
 
             if entity.character.is_none() {
-                ui.label("Color");
+                ui.label(t("color"));
                 shared::color_edit(ui, &mut entity.color);
                 ui.end_row();
             }
 
             if let EntityKind::Player(settings) = &mut entity.kind {
-                ui.label("Speed");
+                ui.label(t("speed"));
                 ui.add(
                     egui::DragValue::new(&mut settings.speed)
                         .speed(0.1)
                         .range(0.0..=50.0),
                 );
                 ui.end_row();
-                ui.label("Jump speed");
+                ui.label(t("jump_speed"));
                 ui.add(
                     egui::DragValue::new(&mut settings.jump_speed)
                         .speed(0.1)
@@ -367,23 +374,27 @@ fn inspector(ui: &mut egui::Ui, ws: &mut Workspace3d, brush: &mut Brush, show: l
     library::inspector_section(ui, ws, show);
     ui.add_space(8.0);
     ui.horizontal_wrapped(|ui| {
-        if ui.button("Duplicate").on_hover_text("Ctrl+D").clicked() {
+        if ui.button(t("duplicate")).on_hover_text("Ctrl+D").clicked() {
             ws.duplicate_selected();
         }
-        if ui.button("Delete").on_hover_text("Delete key").clicked() {
+        if ui
+            .button(t("delete"))
+            .on_hover_text(t("delete_key"))
+            .clicked()
+        {
             ws.delete_selected();
         }
     });
-    ui.weak("Arrows move, Page Up/Down change height.");
+    ui.weak(t("arrows_move_page_up_down_change_height"));
 }
 
 fn brush_settings(ui: &mut egui::Ui, brush: &mut Brush) {
-    ui.strong("Brush");
+    ui.strong(t("brush"));
     egui::Grid::new("brush")
         .num_columns(2)
         .spacing([10.0, 6.0])
         .show(ui, |ui| {
-            ui.label("Material");
+            ui.label(t("material"));
             ui.horizontal_wrapped(|ui| {
                 for material in TileMaterial::ALL {
                     let [r, g, b] = material.color();
@@ -393,55 +404,58 @@ fn brush_settings(ui: &mut egui::Ui, brush: &mut Brush) {
                         (b * 255.0) as u8,
                     );
                     let selected = brush.material == material;
-                    let button =
-                        egui::Button::new(material.label())
-                            .fill(fill)
-                            .stroke(if selected {
-                                egui::Stroke::new(2.0, egui::Color32::WHITE)
-                            } else {
-                                egui::Stroke::NONE
-                            });
+                    let button = egui::Button::new(i18n::material(material))
+                        .fill(fill)
+                        .stroke(if selected {
+                            egui::Stroke::new(2.0, egui::Color32::WHITE)
+                        } else {
+                            egui::Stroke::NONE
+                        });
                     if ui.add(button).clicked() {
                         brush.material = material;
                     }
                 }
             });
             ui.end_row();
-            ui.label("Height");
+            ui.label(t("height"));
             ui.add(egui::DragValue::new(&mut brush.height).range(-4..=MAX_TILE_HEIGHT));
             ui.end_row();
         });
 }
 
 fn scene_settings(ui: &mut egui::Ui, ws: &mut Workspace3d) {
-    ui.strong("Scene");
+    ui.strong(t("scene"));
     ui.add_space(4.0);
     let scene = &mut ws.scene;
     egui::Grid::new("scene3d")
         .num_columns(2)
         .spacing([10.0, 6.0])
         .show(ui, |ui| {
-            ui.label("Gravity");
+            ui.label(t("gravity"));
             ui.add(
                 egui::DragValue::new(&mut scene.gravity)
                     .speed(0.5)
                     .range(0.0..=200.0),
             );
             ui.end_row();
-            ui.label("Background");
+            ui.label(t("background"));
             shared::color_edit(ui, &mut scene.background);
             ui.end_row();
-            ui.label("Movement");
+            ui.label(t("movement"));
             egui::ComboBox::from_id_salt("movement")
-                .selected_text(scene.movement.label())
+                .selected_text(i18n::movement(scene.movement))
                 .show_ui(ui, |ui| {
                     for movement in Movement::ALL {
-                        ui.selectable_value(&mut scene.movement, movement, movement.label());
+                        ui.selectable_value(
+                            &mut scene.movement,
+                            movement,
+                            i18n::movement(movement),
+                        );
                     }
                 });
             ui.end_row();
         });
     ui.add_space(8.0);
-    ui.weak("Select an entity to edit it.");
-    ui.weak("Q and E rotate the view. Middle or right drag pans.");
+    ui.weak(t("select_an_entity_to_edit_it"));
+    ui.weak(t("q_and_e_rotate_the_view_middle_or_right"));
 }

@@ -21,6 +21,7 @@ strator-project = { path = "crates/strator-project" }
 strator-physics2d = { path = "crates/strator-physics2d" }
 strator-library = { path = "crates/strator-library" }
 strator-physics3d = { path = "crates/strator-physics3d" }
+strator-i18n = { path = "crates/strator-i18n" }
 
 [profile.dev]
 opt-level = 1

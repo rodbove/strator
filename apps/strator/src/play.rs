@@ -6,6 +6,7 @@ use strator_project::EntityKind;
 
 use crate::AppState;
 use crate::editor::Workspace;
+use crate::i18n::{t, tf};
 use crate::images::{self, Visuals};
 use crate::view::{self, UiArea, ViewCamera};
 
@@ -234,21 +235,21 @@ fn play_ui(
     let mut root = view::root_ui(ctx);
     egui::Panel::top("play_bar").show(&mut root, |ui| {
         ui.horizontal(|ui| {
-            if ui.button("Stop").on_hover_text("Esc").clicked() {
+            if ui.button(t("stop")).on_hover_text("Esc").clicked() {
                 next.set(AppState::Editor);
             }
             ui.separator();
-            ui.label(format!(
-                "Playing '{}'",
-                workspace.current.as_deref().unwrap_or_default()
+            ui.label(tf(
+                "playing_scene",
+                &[("scene", &workspace.current.as_deref().unwrap_or_default())],
             ));
             ui.separator();
             if session.has_player {
-                ui.weak("A/D or arrows: move   Space/W/Up: jump   R: restart   Esc: stop");
+                ui.weak(t("a_d_or_arrows_move_space_w_up_jump_r"));
             } else {
                 ui.colored_label(
                     ui.visuals().warn_fg_color,
-                    "This scene has no player. Add one in the editor.",
+                    t("this_scene_has_no_player_add_one_in_the"),
                 );
             }
         });

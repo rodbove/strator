@@ -7,6 +7,7 @@ use strator_library::character::CharacterLook;
 use strator_project::{Entity2d, EntityKind, Scene2d};
 
 use crate::AppState;
+use crate::i18n::t;
 use crate::workspace::{SceneDoc, track_history};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -75,11 +76,11 @@ pub fn plugin(app: &mut App) {
 impl Workspace {
     pub fn add_entity(&mut self, entity: Entity2d) {
         if self.current.is_none() {
-            self.error("Create or open a scene first");
+            self.error(t("create_or_open_a_scene_first"));
             return;
         }
         if matches!(entity.kind, EntityKind::Player(_)) && self.scene.player().is_some() {
-            self.error("The scene already has a player");
+            self.error(t("the_scene_already_has_a_player"));
             return;
         }
         self.selected = Some(self.scene.add(entity));
@@ -96,7 +97,7 @@ impl Workspace {
             return;
         };
         if matches!(entity.kind, EntityKind::Player(_)) {
-            self.error("A scene can have only one player");
+            self.error(t("a_scene_can_have_only_one_player"));
             return;
         }
         let mut copy = entity;

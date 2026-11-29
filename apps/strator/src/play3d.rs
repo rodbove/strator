@@ -8,6 +8,7 @@ use strator_project::{EntityKind, Scene3d, TILE_STEP, TileMaterial};
 use crate::AppState;
 use crate::editor3d::{Workspace3d, pick_point, spawn_scene};
 use crate::i18n::{t, tf};
+use crate::intro::{PlayChoice, chosen_scene};
 use crate::iso::{self, IsoCamera, IsoView};
 use crate::model::{self, Animator, Palette3d, Rig};
 use crate::view::{self, UiArea};
@@ -36,6 +37,7 @@ struct Player3d {
 
 #[derive(Resource)]
 struct Session3d {
+    scene_name: String,
     solids: Vec<Aabb>,
     grid: Grid,
     kill_y: f32,
@@ -94,8 +96,11 @@ fn start(
     mut meshes: ResMut<Assets<Mesh>>,
     mut materials: ResMut<Assets<StandardMaterial>>,
     mut view: ResMut<IsoView>,
+    choice: Option<Res<PlayChoice>>,
 ) {
-    let scene = &workspace.scene;
+    let (scene_name, loaded) = chosen_scene::<Scene3d>(&workspace, choice.as_deref());
+    commands.remove_resource::<PlayChoice>();
+    let scene = loaded.as_ref().unwrap_or(&workspace.scene);
     let mut solids: Vec<Aabb> = scene
         .tiles
         .iter()
@@ -171,6 +176,7 @@ fn start(
     }
 
     commands.insert_resource(Session3d {
+        scene_name,
         solids,
         grid: build_grid(scene, params_climb),
         kill_y,
@@ -453,10 +459,7 @@ fn play_ui(
                 next.set(AppState::Editor);
             }
             ui.separator();
-            ui.label(tf(
-                "playing_scene",
-                &[("scene", &workspace.current.as_deref().unwrap_or_default())],
-            ));
+            ui.label(tf("playing_scene", &[("scene", &session.scene_name)]));
             ui.separator();
             if session.has_player {
                 let mut help = Vec::new();

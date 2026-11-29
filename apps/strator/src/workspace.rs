@@ -7,7 +7,8 @@ use strator_library::character::{CharacterLook, Part};
 use strator_library::model::Bone;
 use strator_library::motion::{Key, Motion, MotionRef, MotionSet};
 use strator_project::{
-    CharacterLibrary, MotionLibrary, Project, ProjectError, SharedLibrary, copy_character,
+    CharacterLibrary, MotionLibrary, Project, ProjectError, Screen, SharedLibrary, Startup,
+    copy_character,
 };
 
 use crate::history::History;
@@ -109,6 +110,26 @@ pub struct SharedView {
     pub assets: Vec<String>,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ScreenRef {
+    Strator,
+    Splash(usize),
+    Menu,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum ItemDrag {
+    Move { id: u64, grab: [f32; 2] },
+    Resize { id: u64 },
+}
+
+#[derive(Debug, Clone)]
+pub struct StartupEdit {
+    pub screen: ScreenRef,
+    pub item: Option<u64>,
+    pub drag: Option<ItemDrag>,
+}
+
 #[derive(Debug, Clone)]
 pub struct Status {
     pub text: String,
@@ -144,12 +165,17 @@ pub struct Workspace<S: SceneDoc> {
     pub shared_open: bool,
     pub shared_tab: SharedTab,
     pub shared_view: Option<SharedView>,
+    pub startup: Startup,
+    startup_saved: Startup,
+    startup_history: History<Startup>,
+    pub startup_edit: Option<StartupEdit>,
 }
 
 impl<S: SceneDoc> Workspace<S> {
     pub fn open(project: Project) -> Result<Self, ProjectError> {
         let characters = project.load_characters()?;
         let motions = project.load_motions()?;
+        let startup = project.load_startup()?;
         let mut workspace = Self {
             scenes: project.scenes()?,
             assets: project.assets()?,
@@ -178,6 +204,10 @@ impl<S: SceneDoc> Workspace<S> {
             shared_open: false,
             shared_tab: SharedTab::default(),
             shared_view: None,
+            startup_saved: startup.clone(),
+            startup_history: History::new(startup.clone()),
+            startup,
+            startup_edit: None,
         };
         let start = workspace
             .project
@@ -241,6 +271,12 @@ impl<S: SceneDoc> Workspace<S> {
     }
 
     pub fn flush_libraries(&mut self) {
+        if self.startup != self.startup_saved {
+            if let Err(e) = self.project.save_startup(&self.startup) {
+                self.error(tf("cannot_save_startup", &[("error", &e)]));
+            }
+            self.startup_saved = self.startup.clone();
+        }
         if self.characters != self.characters_saved {
             if let Err(e) = self.project.save_characters(&self.characters) {
                 self.error(tf("cannot_save_library", &[("error", &e)]));
@@ -578,6 +614,7 @@ impl<S: SceneDoc> Workspace<S> {
             self.save_if_dirty();
         }
         let to = self.project.rename_scene(from, to)?;
+        self.startup.rename_scene(from, &to);
         if self.current.as_deref() == Some(from) {
             self.current = Some(to);
         }
@@ -590,6 +627,7 @@ impl<S: SceneDoc> Workspace<S> {
             self.error(e);
             return;
         }
+        self.startup.forget_scene(name);
         self.refresh();
         if self.current.as_deref() == Some(name) {
             self.current = None;
@@ -634,6 +672,7 @@ impl<S: SceneDoc> Workspace<S> {
 
     pub fn delete_asset(&mut self, name: &str, cache: &mut ImageCache) {
         self.scene.clear_sprite(name);
+        self.startup.forget_asset(name);
         match self.project.delete_asset(name) {
             Ok(()) => {
                 cache.forget(name);
@@ -645,21 +684,77 @@ impl<S: SceneDoc> Workspace<S> {
     }
 
     pub fn undo(&mut self) {
+        if self.startup_edit.is_some() {
+            self.startup_history.undo(&mut self.startup);
+            self.fix_startup_edit();
+            return;
+        }
         self.history.undo(&mut self.scene);
         self.fix_selection();
     }
 
     pub fn redo(&mut self) {
+        if self.startup_edit.is_some() {
+            self.startup_history.redo(&mut self.startup);
+            self.fix_startup_edit();
+            return;
+        }
         self.history.redo(&mut self.scene);
         self.fix_selection();
     }
 
     pub fn can_undo(&self) -> bool {
+        if self.startup_edit.is_some() {
+            return self.startup_history.can_undo(&self.startup);
+        }
         self.history.can_undo(&self.scene)
     }
 
     pub fn can_redo(&self) -> bool {
+        if self.startup_edit.is_some() {
+            return self.startup_history.can_redo();
+        }
         self.history.can_redo()
+    }
+
+    pub fn screen(&self, screen: ScreenRef) -> Option<&Screen> {
+        match screen {
+            ScreenRef::Strator => None,
+            ScreenRef::Splash(index) => self.startup.splashes.get(index),
+            ScreenRef::Menu => self.startup.menu.as_ref(),
+        }
+    }
+
+    pub fn screen_mut(&mut self, screen: ScreenRef) -> Option<&mut Screen> {
+        match screen {
+            ScreenRef::Strator => None,
+            ScreenRef::Splash(index) => self.startup.splashes.get_mut(index),
+            ScreenRef::Menu => self.startup.menu.as_mut(),
+        }
+    }
+
+    pub fn fix_startup_edit(&mut self) {
+        let Some(edit) = self.startup_edit.clone() else {
+            return;
+        };
+        let screen = match edit.screen {
+            ScreenRef::Splash(i) if i >= self.startup.splashes.len() => self
+                .startup
+                .splashes
+                .len()
+                .checked_sub(1)
+                .map_or(ScreenRef::Strator, ScreenRef::Splash),
+            ScreenRef::Menu if self.startup.menu.is_none() => ScreenRef::Strator,
+            other => other,
+        };
+        let item = edit
+            .item
+            .filter(|id| self.screen(screen).is_some_and(|s| s.get(*id).is_some()));
+        self.startup_edit = Some(StartupEdit {
+            screen,
+            item,
+            drag: edit.drag.filter(|_| item.is_some()),
+        });
     }
 
     fn fix_selection(&mut self) {
@@ -689,6 +784,7 @@ pub fn track_history<S: SceneDoc>(
     if !settling {
         let workspace = &mut *workspace;
         workspace.history.commit(&workspace.scene);
+        workspace.startup_history.commit(&workspace.startup);
         workspace.flush_libraries();
     }
 }

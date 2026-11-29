@@ -210,6 +210,7 @@ fn shortcuts(
     mut workspace: ResMut<Workspace3d>,
     mut canvas: ResMut<Canvas3d>,
     mut view: ResMut<IsoView>,
+    mut commands: Commands,
     mut next: ResMut<NextState<AppState>>,
 ) {
     if area.keyboard_busy || workspace.dialog.is_some() {
@@ -232,8 +233,14 @@ fn shortcuts(
         if pressed(KeyCode::KeyY) {
             workspace.redo();
         }
-        if pressed(KeyCode::KeyD) {
+        if pressed(KeyCode::KeyD) && workspace.startup_edit.is_none() {
             workspace.duplicate_selected();
+        }
+        return;
+    }
+    if workspace.startup_edit.is_some() {
+        if pressed(KeyCode::F5) && workspace.current.is_some() {
+            crate::intro::begin(&workspace, &mut commands, &mut next);
         }
         return;
     }
@@ -269,7 +276,7 @@ fn shortcuts(
         };
     }
     if pressed(KeyCode::F5) && workspace.current.is_some() {
-        next.set(AppState::Play);
+        crate::intro::begin(&workspace, &mut commands, &mut next);
     }
 
     let step = if shift || !workspace.snap { 0.1 } else { 0.5 };

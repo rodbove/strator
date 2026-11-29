@@ -5,11 +5,24 @@ Changes in play mode are not saved.
 When you stop, the scene is the same as before.
 
 - Press **F5** or click **Play** to start.
+  When the project has startup screens, they show first. See [Startup screens](startup-screens.md).
 - Press **Esc** or click **Stop** to stop.
 - Press **R** to put the player back at the start.
 
 If the scene has no player, play mode shows a message.
 Add a player in **Entities > +**.
+
+## Play test options
+
+Click **⚙** next to **Play** to select what shows before the scene:
+
+| Option | Result |
+| --- | --- |
+| Show the splash screens | Play mode shows "Made with Strator" and your splash screens first. |
+| Show the menu screen | Play mode shows the menu. Then a menu button starts the game. |
+
+Turn off the options to go directly to the scene while you test a level.
+Strator keeps the options in the project.
 
 ## 2D controls
 

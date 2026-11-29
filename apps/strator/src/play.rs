@@ -2,12 +2,13 @@ use bevy::prelude::*;
 use bevy_egui::{EguiContexts, EguiPrimaryContextPass, egui};
 use strator_library::character::Animation;
 use strator_physics2d::{Aabb, Body, Input, Params};
-use strator_project::EntityKind;
+use strator_project::{EntityKind, Scene2d};
 
 use crate::AppState;
 use crate::editor::Workspace;
 use crate::i18n::{t, tf};
 use crate::images::{self, Visuals};
+use crate::intro::{PlayChoice, chosen_scene};
 use crate::view::{self, UiArea, ViewCamera};
 
 const MAX_DT: f32 = 1.0 / 30.0;
@@ -33,6 +34,7 @@ struct IdleCharacter {
 
 #[derive(Resource)]
 struct Session {
+    scene_name: String,
     solids: Vec<Aabb>,
     kill_y: f32,
     editor_view: ViewCamera,
@@ -63,10 +65,13 @@ pub fn plugin(app: &mut App) {
 fn start(
     mut commands: Commands,
     workspace: Res<Workspace>,
+    choice: Option<Res<PlayChoice>>,
     mut visuals: Visuals,
     mut view: ResMut<ViewCamera>,
 ) {
-    let scene = &workspace.scene;
+    let (scene_name, loaded) = chosen_scene::<Scene2d>(&workspace, choice.as_deref());
+    commands.remove_resource::<PlayChoice>();
+    let scene = loaded.as_ref().unwrap_or(&workspace.scene);
     let solids: Vec<Aabb> = scene
         .entities
         .iter()
@@ -112,6 +117,7 @@ fn start(
     }
 
     commands.insert_resource(Session {
+        scene_name,
         solids,
         kill_y,
         editor_view: *view,
@@ -228,7 +234,6 @@ fn play_ui(
     mut contexts: EguiContexts,
     mut area: ResMut<UiArea>,
     session: Res<Session>,
-    workspace: Res<Workspace>,
     mut next: ResMut<NextState<AppState>>,
 ) -> Result {
     let ctx = contexts.ctx_mut()?;
@@ -239,10 +244,7 @@ fn play_ui(
                 next.set(AppState::Editor);
             }
             ui.separator();
-            ui.label(tf(
-                "playing_scene",
-                &[("scene", &workspace.current.as_deref().unwrap_or_default())],
-            ));
+            ui.label(tf("playing_scene", &[("scene", &session.scene_name)]));
             ui.separator();
             if session.has_player {
                 ui.weak(t("a_d_or_arrows_move_space_w_up_jump_r"));

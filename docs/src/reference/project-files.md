@@ -7,6 +7,7 @@ MyGame/
 ├── strator.json       project settings
 ├── characters.json    saved characters (when you save one)
 ├── motions.json       movements (3D, when you make one)
+├── startup.json       splash screens and menu (when you make one)
 ├── scenes/
 │   └── Main.json      one file for each scene
 └── assets/
@@ -60,6 +61,28 @@ A `motions` field on a character points to a movement in one of two ways:
 
 - `{"source": "builtin", "id": "walk"}` is a built-in movement.
 - `{"source": "project", "id": 3}` is a movement in `motions.json`.
+
+## startup.json
+
+| Field | Meaning |
+| --- | --- |
+| `splashes` | A list of splash screens, in the order that they show. |
+| `menu` | The menu screen. The field is not there when the project has no menu. |
+| `play_test` | The play test options: `splashes` and `menu`, `true` or `false`. |
+
+Each screen has a `name`, a `background` color, a list of `items`, a `duration` and a `fade` time in seconds, and a `skip` rule.
+The `skip` rule is `{"rule": "any"}`, `{"rule": "after", "seconds": 1.5}` or `{"rule": "never"}`.
+
+All screens use a canvas of 1280 × 720 units.
+Each item has an `id`, a `rect` with `[x, y, width, height]` on the canvas, and a `kind`:
+
+| Kind | Fields |
+| --- | --- |
+| `text` | `text`, `size`, `color`, `align` (`left`, `center` or `right`) |
+| `image` | `asset`, a file name in `assets/` |
+| `button` | `text`, `size`, `color`, `fill`, `action` |
+
+A button `action` is `{"do": "start"}`, `{"do": "scene", "scene": "Level 2"}` or `{"do": "quit"}`.
 
 ## User settings
 

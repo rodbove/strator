@@ -35,6 +35,26 @@
 | Q, E | Turn the view |
 | Page Up, Page Down | Change the height of the selected entity |
 
+## Startup screens editor
+
+| Shortcut | Action |
+| --- | --- |
+| Arrow keys | Move the selected item 10 units |
+| Shift + arrow keys | Move the selected item 1 unit |
+| Ctrl+D | Duplicate the selected item |
+| Delete, Backspace | Delete the selected item |
+| Esc | Clear the selection |
+| Ctrl+Z, Ctrl+Shift+Z | Undo and redo changes to the startup screens |
+
+## Startup screens in play mode
+
+| Input | Action |
+| --- | --- |
+| Any key, click | Skip a splash screen, when its skip rule lets you |
+| Up, Down, Tab | Select a menu button |
+| Enter, Space, click | Use the menu button |
+| Esc | Go back to the editor |
+
 ## Mouse
 
 | Input | Action |

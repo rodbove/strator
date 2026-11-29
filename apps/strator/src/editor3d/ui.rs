@@ -9,6 +9,7 @@ use super::{Brush, Tool3d, Workspace3d};
 use crate::AppState;
 use crate::editor::global;
 use crate::editor::library::{self, LibraryAction};
+use crate::editor::startup;
 use crate::editor::ui as shared;
 use crate::i18n::{self, t, tf};
 use crate::images::ImageCache;
@@ -39,12 +40,24 @@ fn editor_ui(
     mut brush: ResMut<Brush>,
     mut view: ResMut<IsoView>,
     mut cache: ResMut<ImageCache>,
+    mut images: ResMut<Assets<Image>>,
     canvas: Res<Canvas3d>,
     preview: Res<ModelPreview>,
     mut next: ResMut<NextState<AppState>>,
     mut commands: Commands,
 ) -> Result {
     let ws = &mut *workspace;
+    let textures = if ws.startup_edit.is_some() {
+        crate::startup_view::textures(
+            &ws.assets,
+            &ws.project,
+            &mut cache,
+            &mut images,
+            &mut contexts,
+        )
+    } else {
+        Default::default()
+    };
     let ctx = contexts.ctx_mut()?;
     let mut root = view::root_ui(ctx);
     let mut requests = Requests::default();
@@ -78,9 +91,27 @@ fn editor_ui(
         .default_size(300.0)
         .resizable(true)
         .show(&mut root, |ui| {
-            egui::ScrollArea::vertical().show(ui, |ui| inspector(ui, ws, &mut brush, &show));
+            egui::ScrollArea::vertical().show(ui, |ui| {
+                if ws.startup_edit.is_some() {
+                    startup::inspector(ui, ws);
+                } else {
+                    inspector(ui, ws, &mut brush, &show);
+                }
+            });
         });
-    let viewport = Some(root.available_rect_before_wrap());
+    let mut startup_requests = startup::StartupRequests::default();
+    let viewport = if ws.startup_edit.is_some() {
+        let rect = root.available_rect_before_wrap();
+        let mut child = root.new_child(egui::UiBuilder::new().max_rect(rect));
+        startup::view(&mut child, ws, &textures, &mut startup_requests);
+        startup::shortcuts(ctx, ws);
+        None
+    } else {
+        Some(root.available_rect_before_wrap())
+    };
+    if startup_requests.import {
+        startup::import_images(ws, &mut cache);
+    }
 
     if ws.library_open
         && let Some(found) = library::window(ctx, ws, &show, &mut motion_ui::target_slots)
@@ -107,7 +138,7 @@ fn editor_ui(
 
     if requests.play {
         if ws.current.is_some() {
-            next.set(AppState::Play);
+            crate::intro::begin(ws, &mut commands, &mut next);
         } else {
             ws.error(t("create_or_open_a_scene_first"));
         }
@@ -156,26 +187,32 @@ fn top_bar(root: &mut egui::Ui, ws: &mut Workspace3d, view: &mut IsoView, reques
                 ws.redo();
             }
             ui.separator();
-            for tool in Tool3d::ALL {
-                ui.selectable_value(&mut ws.tool, tool, tool.label())
-                    .on_hover_text(tool.hint());
+            if ws.startup_edit.is_none() {
+                for tool in Tool3d::ALL {
+                    ui.selectable_value(&mut ws.tool, tool, tool.label())
+                        .on_hover_text(tool.hint());
+                }
             }
             ui.checkbox(&mut ws.snap, t("snap"));
+            if ws.startup_edit.is_none() {
+                ui.separator();
+                if ui
+                    .button("⟲")
+                    .on_hover_text(t("q_rotate_view_left"))
+                    .clicked()
+                {
+                    view.rotate(-1);
+                }
+                if ui
+                    .button("⟳")
+                    .on_hover_text(t("e_rotate_view_right"))
+                    .clicked()
+                {
+                    view.rotate(1);
+                }
+            }
             ui.separator();
-            if ui
-                .button("⟲")
-                .on_hover_text(t("q_rotate_view_left"))
-                .clicked()
-            {
-                view.rotate(-1);
-            }
-            if ui
-                .button("⟳")
-                .on_hover_text(t("e_rotate_view_right"))
-                .clicked()
-            {
-                view.rotate(1);
-            }
+            startup::toggle(ui, ws);
             ui.separator();
             if ui
                 .add_enabled(ws.current.is_some(), egui::Button::new(t("play")))
@@ -184,6 +221,7 @@ fn top_bar(root: &mut egui::Ui, ws: &mut Workspace3d, view: &mut IsoView, reques
             {
                 requests.play = true;
             }
+            startup::play_options(ui, ws);
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 if ui.button(t("close_project")).clicked() {
                     requests.close = true;

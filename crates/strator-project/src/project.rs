@@ -6,8 +6,8 @@ use serde::{Deserialize, Serialize};
 
 use crate::error::invalid;
 use crate::{
-    CHARACTERS_FILE, CharacterLibrary, MOTIONS_FILE, MotionLibrary, ProjectError, Scene2d, Scene3d,
-    validate_name,
+    CHARACTERS_FILE, CharacterLibrary, MOTIONS_FILE, MotionLibrary, ProjectError, STARTUP_FILE,
+    Scene2d, Scene3d, Startup, validate_name,
 };
 
 pub const MANIFEST_FILE: &str = "strator.json";
@@ -203,6 +203,14 @@ impl Project {
 
     pub fn import_asset(&self, source: &Path) -> Result<String, ProjectError> {
         copy_image(&self.root.join(ASSETS_DIR), source)
+    }
+
+    pub fn load_startup(&self) -> Result<Startup, ProjectError> {
+        read_json_or_default(&self.root.join(STARTUP_FILE))
+    }
+
+    pub fn save_startup(&self, startup: &Startup) -> Result<(), ProjectError> {
+        write_json(&self.root.join(STARTUP_FILE), startup)
     }
 
     pub fn load_motions(&self) -> Result<MotionLibrary, ProjectError> {

@@ -7,6 +7,7 @@ use strator_project::{MANIFEST_FILE, Project, ProjectKind};
 use crate::AppState;
 use crate::editor::Workspace;
 use crate::editor3d::Workspace3d;
+use crate::i18n::{self, t, tf};
 use crate::recent::{self, Recent};
 use crate::view::{self, UiArea, ViewCamera};
 
@@ -23,7 +24,7 @@ impl Default for Launcher {
     fn default() -> Self {
         Self {
             recent: Recent::load(),
-            name: "My Game".into(),
+            name: t("my_game"),
             location: recent::default_location(),
             kind: ProjectKind::TwoD,
             error: None,
@@ -88,10 +89,13 @@ fn launcher_ui(
     let mut action = None;
 
     egui::CentralPanel::default().show(&mut root, |ui| {
+        ui.with_layout(egui::Layout::right_to_left(egui::Align::Min), |ui| {
+            language_picker(ui);
+        });
         ui.vertical_centered(|ui| {
-            ui.add_space(48.0);
+            ui.add_space(24.0);
             ui.heading(egui::RichText::new("Strator").size(40.0).strong());
-            ui.label("Game maker");
+            ui.label(t("game_maker"));
             ui.add_space(32.0);
         });
 
@@ -138,46 +142,67 @@ fn launcher_ui(
     Ok(())
 }
 
+fn language_picker(ui: &mut egui::Ui) {
+    let current = i18n::current();
+    let languages = i18n::languages();
+    let shown = languages
+        .iter()
+        .find(|(code, _)| *code == current)
+        .map_or(current.clone(), |(_, name)| name.clone());
+    let folder = i18n::user_locales_dir()
+        .map(|dir| dir.display().to_string())
+        .unwrap_or_default();
+    egui::ComboBox::from_id_salt("language")
+        .selected_text(shown)
+        .show_ui(ui, |ui| {
+            for (code, name) in &languages {
+                if ui.selectable_label(*code == current, name).clicked() {
+                    i18n::select(code);
+                }
+            }
+        })
+        .response
+        .on_hover_text(tf("language_hint", &[("folder", &folder)]));
+    ui.label(t("language"));
+}
+
 fn new_project(ui: &mut egui::Ui, launcher: &mut Launcher, action: &mut Option<Action>) {
     ui.group(|ui| {
         ui.set_width(ui.available_width());
-        ui.strong("New project");
+        ui.strong(t("new_project"));
         ui.add_space(6.0);
         egui::Grid::new("new_project")
             .num_columns(2)
             .spacing([12.0, 8.0])
             .show(ui, |ui| {
-                ui.label("Name");
+                ui.label(t("name"));
                 ui.add(egui::TextEdit::singleline(&mut launcher.name).desired_width(f32::INFINITY));
                 ui.end_row();
 
-                ui.label("Location");
+                ui.label(t("location"));
                 ui.horizontal(|ui| {
-                    if ui.button("Browse...").clicked() {
+                    if ui.button(t("browse")).clicked() {
                         *action = Some(Action::Browse);
                     }
                     ui.label(launcher.location.display().to_string());
                 });
                 ui.end_row();
 
-                ui.label("Type");
+                ui.label(t("type"));
                 ui.horizontal(|ui| {
                     ui.radio_value(&mut launcher.kind, ProjectKind::TwoD, "2D");
                     ui.radio_value(&mut launcher.kind, ProjectKind::ThreeD, "3D");
-                    if launcher.kind == ProjectKind::ThreeD {
-                        ui.weak("(3D editor is not available yet)");
-                    }
                 });
                 ui.end_row();
             });
         ui.add_space(6.0);
         ui.horizontal(|ui| {
-            if ui.button("Create project").clicked() {
+            if ui.button(t("create_project")).clicked() {
                 *action = Some(Action::Create);
             }
-            if ui.button("Open project...").clicked()
+            if ui.button(t("open_project")).clicked()
                 && let Some(dir) = rfd::FileDialog::new()
-                    .set_title(format!("Select a folder that contains {MANIFEST_FILE}"))
+                    .set_title(tf("select_project_folder", &[("file", &MANIFEST_FILE)]))
                     .pick_folder()
             {
                 *action = Some(Action::Open(dir));
@@ -192,10 +217,10 @@ fn new_project(ui: &mut egui::Ui, launcher: &mut Launcher, action: &mut Option<A
 fn recent_projects(ui: &mut egui::Ui, launcher: &Launcher, action: &mut Option<Action>) {
     ui.group(|ui| {
         ui.set_width(ui.available_width());
-        ui.strong("Recent projects");
+        ui.strong(t("recent_projects"));
         ui.add_space(6.0);
         if launcher.recent.projects.is_empty() {
-            ui.weak("No recent projects.");
+            ui.weak(t("no_recent_projects"));
             return;
         }
         egui::ScrollArea::vertical()
@@ -206,7 +231,7 @@ fn recent_projects(ui: &mut egui::Ui, launcher: &Launcher, action: &mut Option<A
                     ui.horizontal(|ui| {
                         if ui
                             .small_button("x")
-                            .on_hover_text("Remove from list")
+                            .on_hover_text(t("remove_from_list"))
                             .clicked()
                         {
                             *action = Some(Action::Forget(path.clone()));

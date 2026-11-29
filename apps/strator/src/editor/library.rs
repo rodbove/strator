@@ -6,6 +6,7 @@ use strator_library::character::{
 };
 
 use super::Workspace;
+use crate::i18n::{self, t};
 use crate::workspace::{self, LookTarget, SceneDoc};
 
 pub type Previews = HashMap<CharacterLook, egui::TextureId>;
@@ -75,16 +76,16 @@ pub fn character_menu<S: SceneDoc>(
     ws: &workspace::Workspace<S>,
 ) -> Option<LibraryAction> {
     let mut action = None;
-    if ui.button("Random character").clicked() {
+    if ui.button(t("random_character")).clicked() {
         action = Some(LibraryAction::AddToScene {
-            name: "Character".into(),
+            name: t("character"),
             look: CharacterLook::random(ws.random_seed()),
         });
         ui.close();
     }
-    ui.menu_button("From library", |ui| {
+    ui.menu_button(t("from_library"), |ui| {
         if ws.characters.characters.is_empty() {
-            ui.weak("No saved characters yet.");
+            ui.weak(t("no_saved_characters_yet"));
         }
         for character in &ws.characters.characters {
             if ui.button(&character.name).clicked() {
@@ -100,17 +101,17 @@ pub fn character_menu<S: SceneDoc>(
 }
 
 pub fn characters_section<S: SceneDoc>(ui: &mut egui::Ui, ws: &mut workspace::Workspace<S>) {
-    subsection_title(ui, "Characters", |ui| {
+    subsection_title(ui, &t("characters"), |ui| {
         if ui
             .small_button("+")
-            .on_hover_text("Create a character for the library")
+            .on_hover_text(t("create_a_character_for_the_library"))
             .clicked()
         {
             ws.start_draft();
         }
     });
     if ws.characters.characters.is_empty() {
-        ui.weak("No saved characters yet.");
+        ui.weak(t("no_saved_characters_yet"));
     }
     let current = ws.library_open.then(|| ws.look_target()).flatten();
     let mut picked = None;
@@ -118,7 +119,7 @@ pub fn characters_section<S: SceneDoc>(ui: &mut egui::Ui, ws: &mut workspace::Wo
         let active = current == Some(LookTarget::Saved(character.id));
         if ui
             .selectable_label(active, &character.name)
-            .on_hover_text("Edit in the character library")
+            .on_hover_text(t("edit_in_the_character_library"))
             .clicked()
         {
             picked = Some(character.id);
@@ -136,7 +137,8 @@ pub fn window<S: SceneDoc>(
 ) -> Option<LibraryAction> {
     let mut open = ws.library_open;
     let mut action = None;
-    egui::Window::new("Character library")
+    egui::Window::new(t("character_library"))
+        .id(egui::Id::new("character_library"))
         .open(&mut open)
         .default_width(640.0)
         .resizable(true)
@@ -160,11 +162,11 @@ pub fn window<S: SceneDoc>(
 }
 
 fn saved_list<S: SceneDoc>(ui: &mut egui::Ui, ws: &mut workspace::Workspace<S>, show: ShowLook) {
-    ui.strong("Saved characters");
+    ui.strong(t("saved_characters"));
     ui.horizontal_wrapped(|ui| {
         if ui
-            .small_button("+ New")
-            .on_hover_text("Create a new character")
+            .small_button(t("add_new"))
+            .on_hover_text(t("create_a_new_character"))
             .clicked()
         {
             ws.start_draft();
@@ -173,27 +175,30 @@ fn saved_list<S: SceneDoc>(ui: &mut egui::Ui, ws: &mut workspace::Workspace<S>, 
         if ui
             .add_enabled(
                 selected.is_some(),
-                egui::Button::new("Save selected").small(),
+                egui::Button::new(t("save_selected")).small(),
             )
-            .on_hover_text("Save the look of the character selected in the scene")
+            .on_hover_text(t("save_the_look_of_the_character_selected"))
             .clicked()
             && let Some(look) = selected
         {
-            ws.save_character("Character", look);
+            ws.save_character(&t("character"), look);
         }
     });
     ui.add_space(4.0);
     let current = ws.look_target();
     if let Some(id) = ws.selected.filter(|id| ws.scene.character(*id).is_some())
         && ui
-            .selectable_label(current == Some(LookTarget::Entity(id)), "Selected in scene")
+            .selectable_label(
+                current == Some(LookTarget::Entity(id)),
+                t("selected_in_scene"),
+            )
             .clicked()
     {
         ws.library_draft = None;
         ws.library_edit = None;
     }
     if ws.characters.characters.is_empty() {
-        ui.weak("No saved characters yet.");
+        ui.weak(t("no_saved_characters_yet"));
     }
     let mut picked = None;
     egui::ScrollArea::vertical()
@@ -225,7 +230,7 @@ fn style_editor<S: SceneDoc>(
     show: ShowLook,
 ) -> Option<LibraryAction> {
     let Some(target) = ws.look_target() else {
-        ui.weak("Create a character with + New, or select a character in the scene.");
+        ui.weak(t("create_a_character_with_new_or_select_a"));
         return None;
     };
     let mut look = ws.target_look()?;
@@ -239,7 +244,7 @@ fn style_editor<S: SceneDoc>(
                 LookTarget::Draft => {
                     if let Some((name, _)) = &mut ws.library_draft {
                         ui.horizontal(|ui| {
-                            ui.label("Name");
+                            ui.label(t("name"));
                             ui.text_edit_singleline(name);
                         });
                     }
@@ -247,27 +252,27 @@ fn style_editor<S: SceneDoc>(
                 LookTarget::Saved(id) => {
                     if let Some(character) = ws.characters.get_mut(id) {
                         ui.horizontal(|ui| {
-                            ui.label("Name");
+                            ui.label(t("name"));
                             ui.text_edit_singleline(&mut character.name);
                         });
                     }
                 }
                 LookTarget::Entity(_) => {
-                    ui.strong("Character selected in the scene");
+                    ui.strong(t("character_selected_in_the_scene"));
                 }
             }
             ui.add_space(6.0);
             ui.horizontal_wrapped(|ui| {
-                if ui.button("Randomize").clicked() {
+                if ui.button(t("randomize")).clicked() {
                     look = CharacterLook::random(ws.random_seed());
                 }
                 match target {
                     LookTarget::Draft => {
-                        if ui.button("Save to library").clicked() {
+                        if ui.button(t("save_to_library")).clicked() {
                             ws.set_target_look(look);
                             ws.save_draft();
                         }
-                        if ui.button("Discard").clicked() {
+                        if ui.button(t("discard")).clicked() {
                             ws.library_draft = None;
                         }
                     }
@@ -277,7 +282,7 @@ fn style_editor<S: SceneDoc>(
                             .get(id)
                             .map_or_else(String::new, |c| c.name.clone());
                         if ui
-                            .add_enabled(ws.current.is_some(), egui::Button::new("Add to scene"))
+                            .add_enabled(ws.current.is_some(), egui::Button::new(t("add_to_scene")))
                             .clicked()
                         {
                             action = Some(LibraryAction::AddToScene {
@@ -287,23 +292,26 @@ fn style_editor<S: SceneDoc>(
                         }
                         let selected = ws.selected.filter(|id| ws.scene.has_character_slot(*id));
                         if ui
-                            .add_enabled(selected.is_some(), egui::Button::new("Apply to selected"))
-                            .on_hover_text("Give this look to the entity selected in the scene")
+                            .add_enabled(
+                                selected.is_some(),
+                                egui::Button::new(t("apply_to_selected")),
+                            )
+                            .on_hover_text(t("give_this_look_to_the_entity_selected_in"))
                             .clicked()
                             && let Some(entity) = selected
                         {
                             ws.scene.set_character(entity, Some(look));
                         }
-                        if ui.button("Duplicate").clicked() {
+                        if ui.button(t("duplicate")).clicked() {
                             ws.save_character(&name, look);
                         }
-                        if ui.button("Delete").clicked() {
+                        if ui.button(t("delete")).clicked() {
                             ws.delete_character(id);
                         }
                     }
                     LookTarget::Entity(_) => {
-                        if ui.button("Save to library").clicked() {
-                            ws.save_character("Character", look);
+                        if ui.button(t("save_to_library")).clicked() {
+                            ws.save_character(&t("character"), look);
                         }
                     }
                 }
@@ -316,16 +324,16 @@ fn style_editor<S: SceneDoc>(
     ui.separator();
     ui.horizontal_wrapped(|ui| {
         for part in Part::ALL {
-            ui.selectable_value(&mut ws.library_part, part, part.label());
+            ui.selectable_value(&mut ws.library_part, part, i18n::part(part));
         }
     });
     let part = ws.library_part;
     ui.horizontal_wrapped(|ui| {
-        ui.label("Style");
+        ui.label(t("style"));
         for style in 0..STYLE_COUNT {
             let current = look.slot(part).style == style;
             if ui
-                .selectable_label(current, part.style_name(style))
+                .selectable_label(current, i18n::style(part, style))
                 .clicked()
             {
                 look = look.with_style(part, style);
@@ -333,7 +341,7 @@ fn style_editor<S: SceneDoc>(
         }
     });
     ui.horizontal_wrapped(|ui| {
-        ui.label("Color");
+        ui.label(t("color"));
         for color in part.palette() {
             let [r, g, b] = *color;
             let swatch = egui::Button::new("")
@@ -365,15 +373,15 @@ pub fn inspector_section<S: SceneDoc>(
     }
     let Some(mut look) = ws.scene.character(id) else {
         if ui
-            .button("Make character")
-            .on_hover_text("Use a character from the library")
+            .button(t("make_character"))
+            .on_hover_text(t("use_a_character_from_the_library"))
             .clicked()
         {
             ws.scene.make_character(id);
         }
         return;
     };
-    ui.strong("Character");
+    ui.strong(t("character"));
     let mut remove = false;
     ui.horizontal(|ui| {
         show(ui, &look, 96.0);
@@ -383,15 +391,15 @@ pub fn inspector_section<S: SceneDoc>(
                 .spacing([6.0, 4.0])
                 .show(ui, |ui| {
                     for part in Part::ALL {
-                        ui.label(part.label());
+                        ui.label(i18n::part(part));
                         let slot = look.slot(part);
                         let mut style = slot.style;
-                        egui::ComboBox::from_id_salt(("style", part.label()))
+                        egui::ComboBox::from_id_salt(("style", part))
                             .width(96.0)
-                            .selected_text(part.style_name(style))
+                            .selected_text(i18n::style(part, style))
                             .show_ui(ui, |ui| {
                                 for s in 0..STYLE_COUNT {
-                                    ui.selectable_value(&mut style, s, part.style_name(s));
+                                    ui.selectable_value(&mut style, s, i18n::style(part, s));
                                 }
                             });
                         if style != slot.style {
@@ -407,18 +415,18 @@ pub fn inspector_section<S: SceneDoc>(
         });
     });
     ui.horizontal_wrapped(|ui| {
-        if ui.button("Randomize").clicked() {
+        if ui.button(t("randomize")).clicked() {
             look = CharacterLook::random(ws.random_seed());
         }
-        if ui.button("Library...").clicked() {
+        if ui.button(t("library_open")).clicked() {
             ws.library_draft = None;
             ws.library_edit = None;
             ws.library_open = true;
         }
-        if ui.button("Save to library").clicked() {
-            ws.save_character("Character", look);
+        if ui.button(t("save_to_library")).clicked() {
+            ws.save_character(&t("character"), look);
         }
-        if ui.button("Remove character").clicked() {
+        if ui.button(t("remove_character")).clicked() {
             remove = true;
         }
     });

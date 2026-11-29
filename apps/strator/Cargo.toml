@@ -25,3 +25,4 @@ strator-project.workspace = true
 strator-physics2d.workspace = true
 strator-library.workspace = true
 strator-physics3d.workspace = true
+strator-i18n.workspace = true

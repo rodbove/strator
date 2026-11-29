@@ -7,6 +7,7 @@ use strator_library::character::{CharacterLook, Part};
 use strator_project::{CharacterLibrary, Project, ProjectError};
 
 use crate::history::History;
+use crate::i18n::{t, tf};
 use crate::images::ImageCache;
 use crate::view::UiArea;
 
@@ -157,9 +158,9 @@ impl<S: SceneDoc> Workspace<S> {
         match self.project.save_scene(&name, &self.scene) {
             Ok(()) => {
                 self.saved = self.scene.clone();
-                self.info(format!("Saved scene '{name}'"));
+                self.info(tf("saved_scene", &[("name", &name)]));
             }
-            Err(e) => self.error(format!("Cannot save '{name}': {e}")),
+            Err(e) => self.error(tf("cannot_save_scene", &[("name", &name), ("error", &e)])),
         }
     }
 
@@ -175,7 +176,7 @@ impl<S: SceneDoc> Workspace<S> {
             return;
         }
         if let Err(e) = self.project.save_characters(&self.characters) {
-            self.error(format!("Cannot save the character library: {e}"));
+            self.error(tf("cannot_save_library", &[("error", &e)]));
         }
         self.characters_saved = self.characters.clone();
     }
@@ -188,13 +189,13 @@ impl<S: SceneDoc> Workspace<S> {
             .characters
             .get(id)
             .map_or_else(String::new, |c| c.name.clone());
-        self.info(format!("Saved character '{name}' to the library"));
+        self.info(tf("saved_character", &[("name", &name)]));
         id
     }
 
     pub fn delete_character(&mut self, id: u64) {
         if let Some(character) = self.characters.remove(id) {
-            self.info(format!("Deleted character '{}'", character.name));
+            self.info(tf("deleted_character", &[("name", &character.name)]));
         }
         if self.library_edit == Some(id) {
             self.library_edit = None;
@@ -203,7 +204,7 @@ impl<S: SceneDoc> Workspace<S> {
 
     pub fn start_draft(&mut self) {
         let look = CharacterLook::random(self.random_seed());
-        self.library_draft = Some((self.characters.unique_name("Character"), look));
+        self.library_draft = Some((self.characters.unique_name(&t("character")), look));
         self.library_open = true;
     }
 
@@ -265,7 +266,7 @@ impl<S: SceneDoc> Workspace<S> {
         }
         self.save_if_dirty();
         if let Err(e) = self.load(name) {
-            self.error(format!("Cannot open '{name}': {e}"));
+            self.error(tf("cannot_open_scene", &[("name", &name), ("error", &e)]));
         }
     }
 
@@ -314,7 +315,7 @@ impl<S: SceneDoc> Workspace<S> {
                 self.open_scene(&next);
             }
         }
-        self.info(format!("Deleted scene '{name}'"));
+        self.info(tf("deleted_scene", &[("name", &name)]));
     }
 
     pub fn set_start_scene(&mut self, name: &str) {
@@ -341,7 +342,7 @@ impl<S: SceneDoc> Workspace<S> {
         }
         self.refresh();
         if !imported.is_empty() {
-            self.info(format!("Imported {}", imported.join(", ")));
+            self.info(tf("imported_assets", &[("names", &imported.join(", "))]));
         }
     }
 
@@ -350,7 +351,7 @@ impl<S: SceneDoc> Workspace<S> {
         match self.project.delete_asset(name) {
             Ok(()) => {
                 cache.forget(name);
-                self.info(format!("Deleted asset '{name}'"));
+                self.info(tf("deleted_asset", &[("name", &name)]));
             }
             Err(e) => self.error(e),
         }

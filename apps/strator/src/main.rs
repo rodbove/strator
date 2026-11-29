@@ -1,6 +1,7 @@
 mod editor;
 mod editor3d;
 mod history;
+mod i18n;
 mod images;
 mod iso;
 mod launcher;
@@ -25,6 +26,7 @@ pub enum AppState {
 }
 
 fn main() {
+    i18n::init();
     let mut app = App::new();
     if let Some(path) = std::env::args_os().nth(1) {
         app.insert_resource(launcher::StartupProject(path.into()));

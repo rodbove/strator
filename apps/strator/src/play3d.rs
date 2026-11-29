@@ -6,6 +6,7 @@ use strator_project::{EntityKind, Scene3d, TILE_STEP, TileMaterial};
 
 use crate::AppState;
 use crate::editor3d::{Workspace3d, pick_point, spawn_scene};
+use crate::i18n::{t, tf};
 use crate::iso::{self, IsoCamera, IsoView};
 use crate::model::{self, Palette3d, Pose, Rig};
 use crate::view::{self, UiArea};
@@ -394,29 +395,34 @@ fn play_ui(
     let movement = workspace.scene.movement;
     egui::Panel::top("play3d_bar").show(&mut root, |ui| {
         ui.horizontal(|ui| {
-            if ui.button("Stop").on_hover_text("Esc").clicked() {
+            if ui.button(t("stop")).on_hover_text("Esc").clicked() {
                 next.set(AppState::Editor);
             }
             ui.separator();
-            ui.label(format!(
-                "Playing '{}'",
-                workspace.current.as_deref().unwrap_or_default()
+            ui.label(tf(
+                "playing_scene",
+                &[("scene", &workspace.current.as_deref().unwrap_or_default())],
             ));
             ui.separator();
             if session.has_player {
                 let mut help = Vec::new();
                 if movement.keyboard() {
-                    help.push("WASD or arrows: move");
+                    help.push(t("wasd_or_arrows_move"));
                 }
                 if movement.click() {
-                    help.push("Click: walk there");
+                    help.push(t("click_walk_there"));
                 }
-                help.extend(["Space: jump", "Q/E: rotate", "R: restart", "Esc: stop"]);
+                help.extend([
+                    t("space_jump"),
+                    t("q_e_rotate"),
+                    t("r_restart"),
+                    t("esc_stop"),
+                ]);
                 ui.weak(help.join("   "));
             } else {
                 ui.colored_label(
                     ui.visuals().warn_fg_color,
-                    "This scene has no player. Add one in the editor.",
+                    t("this_scene_has_no_player_add_one_in_the"),
                 );
             }
         });

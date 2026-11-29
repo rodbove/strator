@@ -6,6 +6,7 @@ use strator_project::{MANIFEST_FILE, Project, ProjectKind};
 
 use crate::AppState;
 use crate::editor::Workspace;
+use crate::editor3d::Workspace3d;
 use crate::recent::{self, Recent};
 use crate::view::{self, UiArea, ViewCamera};
 
@@ -233,10 +234,13 @@ fn open(
     view: &mut ViewCamera,
 ) {
     launcher.recent.push(project.root());
-    match Workspace::open(project) {
-        Ok(workspace) => {
+    let opened = match project.kind() {
+        ProjectKind::TwoD => Workspace::open(project).map(|w| commands.insert_resource(w)),
+        ProjectKind::ThreeD => Workspace3d::open(project).map(|w| commands.insert_resource(w)),
+    };
+    match opened {
+        Ok(()) => {
             *view = ViewCamera::default();
-            commands.insert_resource(workspace);
             commands.remove_resource::<Launcher>();
             next.set(AppState::Editor);
         }

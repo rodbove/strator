@@ -39,20 +39,24 @@ struct Session {
 }
 
 pub fn plugin(app: &mut App) {
-    app.add_systems(OnEnter(AppState::Play), start)
-        .add_systems(OnExit(AppState::Play), stop)
-        .add_systems(
-            Update,
-            (controls, simulate, animate_idle)
-                .chain()
-                .run_if(in_state(AppState::Play)),
-        )
-        .add_systems(
-            EguiPrimaryContextPass,
-            play_ui
-                .run_if(in_state(AppState::Play))
-                .run_if(resource_exists::<Session>),
-        );
+    app.add_systems(
+        OnEnter(AppState::Play),
+        start.run_if(resource_exists::<Workspace>),
+    )
+    .add_systems(OnExit(AppState::Play), stop)
+    .add_systems(
+        Update,
+        (controls, simulate, animate_idle)
+            .chain()
+            .run_if(in_state(AppState::Play))
+            .run_if(resource_exists::<Session>),
+    )
+    .add_systems(
+        EguiPrimaryContextPass,
+        play_ui
+            .run_if(in_state(AppState::Play))
+            .run_if(resource_exists::<Session>),
+    );
 }
 
 fn start(

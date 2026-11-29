@@ -10,6 +10,12 @@ pub const MAX_ZOOM: f32 = 20.0;
 #[derive(Component)]
 pub struct WorldCamera;
 
+#[derive(Component)]
+pub struct ViewportCamera;
+
+#[derive(Resource, Default, Debug, Clone, Copy, PartialEq, Eq)]
+pub struct IsoMode(pub bool);
+
 #[derive(Resource, Debug, Clone, Copy, PartialEq)]
 pub struct ViewCamera {
     pub center: Vec2,
@@ -30,12 +36,14 @@ pub struct UiArea {
     pub viewport: Option<egui::Rect>,
     pub keyboard_busy: bool,
     pub pointer_busy: bool,
+    pub pointer_over_window: bool,
     pub modal_open: bool,
 }
 
 impl UiArea {
     pub fn pointer_in_viewport(&self, cursor: Vec2) -> bool {
         !self.pointer_busy
+            && !self.pointer_over_window
             && !self.modal_open
             && self
                 .viewport
@@ -47,8 +55,12 @@ pub fn plugin(app: &mut App) {
     app.init_resource::<ViewCamera>()
         .init_resource::<UiArea>()
         .insert_resource(ClearColor(Color::srgb(0.08, 0.09, 0.11)))
+        .init_resource::<IsoMode>()
         .add_systems(Startup, spawn_cameras)
-        .add_systems(PostUpdate, apply_camera.before(TransformSystems::Propagate));
+        .add_systems(
+            PostUpdate,
+            (apply_viewport, apply_camera).before(TransformSystems::Propagate),
+        );
 }
 
 pub fn root_ui(ctx: &egui::Context) -> egui::Ui {
@@ -65,11 +77,15 @@ pub fn finish_ui(area: &mut UiArea, ctx: &egui::Context, viewport: Option<egui::
     area.viewport = viewport;
     area.keyboard_busy = ctx.egui_wants_keyboard_input();
     area.pointer_busy = ctx.egui_is_using_pointer();
+    area.pointer_over_window = ctx
+        .pointer_hover_pos()
+        .and_then(|pos| ctx.layer_id_at(pos))
+        .is_some_and(|layer| layer.order != egui::Order::Background);
 }
 
 fn spawn_cameras(mut commands: Commands, mut egui_settings: ResMut<EguiGlobalSettings>) {
     egui_settings.auto_create_primary_context = false;
-    commands.spawn((Camera2d, WorldCamera));
+    commands.spawn((Camera2d, WorldCamera, ViewportCamera));
     commands.spawn((
         PrimaryEguiContext,
         Camera2d,
@@ -86,13 +102,11 @@ fn spawn_cameras(mut commands: Commands, mut egui_settings: ResMut<EguiGlobalSet
     ));
 }
 
-fn apply_camera(
-    view: Res<ViewCamera>,
+fn apply_viewport(
     area: Res<UiArea>,
     window: Single<&Window, With<PrimaryWindow>>,
-    camera: Single<(&mut Camera, &mut Transform, &mut Projection), With<WorldCamera>>,
+    mut cameras: Query<&mut Camera, With<ViewportCamera>>,
 ) {
-    let (mut camera, mut transform, mut projection) = camera.into_inner();
     let viewport = area.viewport.and_then(|rect| {
         let scale = window.scale_factor();
         let max = UVec2::new(window.physical_width(), window.physical_height());
@@ -109,15 +123,28 @@ fn apply_camera(
             ..default()
         })
     });
-    let same = match (&camera.viewport, &viewport) {
-        (Some(a), Some(b)) => {
-            a.physical_position == b.physical_position && a.physical_size == b.physical_size
+    for mut camera in &mut cameras {
+        let same = match (&camera.viewport, &viewport) {
+            (Some(a), Some(b)) => {
+                a.physical_position == b.physical_position && a.physical_size == b.physical_size
+            }
+            (None, None) => true,
+            _ => false,
+        };
+        if !same {
+            camera.viewport = viewport.clone();
         }
-        (None, None) => true,
-        _ => false,
-    };
-    if !same {
-        camera.viewport = viewport;
+    }
+}
+
+fn apply_camera(
+    view: Res<ViewCamera>,
+    iso: Res<IsoMode>,
+    camera: Single<(&mut Camera, &mut Transform, &mut Projection), With<WorldCamera>>,
+) {
+    let (mut camera, mut transform, mut projection) = camera.into_inner();
+    if camera.is_active == iso.0 {
+        camera.is_active = !iso.0;
     }
     transform.translation = view.center.extend(transform.translation.z);
     if let Projection::Orthographic(ortho) = &mut *projection {

@@ -40,6 +40,15 @@ pub struct PlayerSettings {
     pub jump_speed: f32,
 }
 
+impl PlayerSettings {
+    pub fn default_3d() -> Self {
+        Self {
+            speed: 4.5,
+            jump_speed: 8.5,
+        }
+    }
+}
+
 impl Default for PlayerSettings {
     fn default() -> Self {
         Self {

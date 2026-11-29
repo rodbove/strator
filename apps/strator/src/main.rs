@@ -1,9 +1,16 @@
 mod editor;
+mod editor3d;
+mod history;
 mod images;
+mod iso;
 mod launcher;
+mod model;
 mod play;
+mod play3d;
+mod preview3d;
 mod recent;
 mod view;
+mod workspace;
 
 use bevy::prelude::*;
 use bevy::window::WindowCloseRequested;
@@ -39,6 +46,11 @@ fn main() {
         launcher::plugin,
         editor::plugin,
         play::plugin,
+        iso::plugin,
+        model::plugin,
+        editor3d::plugin,
+        play3d::plugin,
+        preview3d::plugin,
     ))
     .add_systems(Last, close_requested)
     .run();
@@ -47,6 +59,7 @@ fn main() {
 fn close_requested(
     mut requests: MessageReader<WindowCloseRequested>,
     workspace: Option<ResMut<editor::Workspace>>,
+    workspace3d: Option<ResMut<editor3d::Workspace3d>>,
     mut commands: Commands,
 ) {
     let windows: Vec<Entity> = requests.read().map(|r| r.window).collect();
@@ -54,6 +67,9 @@ fn close_requested(
         return;
     }
     if let Some(mut workspace) = workspace {
+        workspace.save_if_dirty();
+    }
+    if let Some(mut workspace) = workspace3d {
         workspace.save_if_dirty();
     }
     for window in windows {

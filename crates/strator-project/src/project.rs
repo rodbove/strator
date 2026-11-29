@@ -1,10 +1,11 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
+use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 
 use crate::error::invalid;
-use crate::{ProjectError, Scene2d, validate_name};
+use crate::{CHARACTERS_FILE, CharacterLibrary, ProjectError, Scene2d, Scene3d, validate_name};
 
 pub const MANIFEST_FILE: &str = "strator.json";
 pub const SCENES_DIR: &str = "scenes";
@@ -66,10 +67,11 @@ impl Project {
                 start_scene: None,
             },
         };
-        if kind == ProjectKind::TwoD {
-            project.save_scene("Main", &Scene2d::starter())?;
-            project.manifest.start_scene = Some("Main".into());
+        match kind {
+            ProjectKind::TwoD => project.save_scene("Main", &Scene2d::starter())?,
+            ProjectKind::ThreeD => project.save_scene("Main", &Scene3d::starter())?,
         }
+        project.manifest.start_scene = Some("Main".into());
         project.save_manifest()?;
         Ok(project)
     }
@@ -113,6 +115,18 @@ impl Project {
         write_json(&self.root.join(MANIFEST_FILE), &self.manifest)
     }
 
+    pub fn load_characters(&self) -> Result<CharacterLibrary, ProjectError> {
+        match fs::read_to_string(self.root.join(CHARACTERS_FILE)) {
+            Ok(text) => Ok(serde_json::from_str(&text)?),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(CharacterLibrary::default()),
+            Err(e) => Err(e.into()),
+        }
+    }
+
+    pub fn save_characters(&self, library: &CharacterLibrary) -> Result<(), ProjectError> {
+        write_json(&self.root.join(CHARACTERS_FILE), library)
+    }
+
     pub fn scenes(&self) -> Result<Vec<String>, ProjectError> {
         let mut names = list_files(&self.root.join(SCENES_DIR), |ext| ext == SCENE_EXT)?
             .into_iter()
@@ -128,12 +142,12 @@ impl Project {
             .join(format!("{name}.{SCENE_EXT}"))
     }
 
-    pub fn load_scene(&self, name: &str) -> Result<Scene2d, ProjectError> {
+    pub fn load_scene<T: DeserializeOwned>(&self, name: &str) -> Result<T, ProjectError> {
         let text = fs::read_to_string(self.scene_path(validate_name(name)?))?;
         Ok(serde_json::from_str(&text)?)
     }
 
-    pub fn save_scene(&self, name: &str, scene: &Scene2d) -> Result<(), ProjectError> {
+    pub fn save_scene<T: Serialize>(&self, name: &str, scene: &T) -> Result<(), ProjectError> {
         write_json(&self.scene_path(validate_name(name)?), scene)
     }
 
@@ -142,7 +156,10 @@ impl Project {
         if self.scene_path(&name).exists() {
             return Err(invalid(format!("scene '{name}' already exists")));
         }
-        self.save_scene(&name, &Scene2d::default())?;
+        match self.kind() {
+            ProjectKind::TwoD => self.save_scene(&name, &Scene2d::default())?,
+            ProjectKind::ThreeD => self.save_scene(&name, &Scene3d::default())?,
+        }
         if self.manifest.start_scene.is_none() {
             self.manifest.start_scene = Some(name.clone());
             self.save_manifest()?;
@@ -299,10 +316,23 @@ mod tests {
     }
 
     #[test]
-    fn creates_a_3d_project_without_scenes() {
+    fn creates_a_3d_project_with_a_start_scene() {
         let dir = TempDir::new("create3d");
         let project = Project::create(&dir.0, "World", ProjectKind::ThreeD).unwrap();
-        assert!(project.scenes().unwrap().is_empty());
+        assert_eq!(project.scenes().unwrap(), vec!["Main"]);
+        let scene: Scene3d = project.load_scene("Main").unwrap();
+        assert!(scene.player().is_some());
+    }
+
+    #[test]
+    fn saves_and_loads_characters() {
+        let dir = TempDir::new("characters");
+        let project = Project::create(&dir.0, "Game", ProjectKind::TwoD).unwrap();
+        assert!(project.load_characters().unwrap().characters.is_empty());
+        let mut library = CharacterLibrary::default();
+        library.add("Hero", strator_library::character::CharacterLook::random(3));
+        project.save_characters(&library).unwrap();
+        assert_eq!(project.load_characters().unwrap(), library);
     }
 
     #[test]

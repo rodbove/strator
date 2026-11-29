@@ -4,7 +4,11 @@ use bevy::prelude::*;
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 use strator_library::character::{CharacterLook, Part};
-use strator_project::{CharacterLibrary, Project, ProjectError};
+use strator_library::model::Bone;
+use strator_library::motion::{Key, Motion, MotionRef, MotionSet};
+use strator_project::{
+    CharacterLibrary, MotionLibrary, Project, ProjectError, SharedLibrary, copy_character,
+};
 
 use crate::history::History;
 use crate::i18n::{t, tf};
@@ -25,6 +29,14 @@ pub trait SceneDoc:
     fn make_character(&mut self, id: u64) {
         self.set_character(id, Some(CharacterLook::default()));
     }
+
+    fn motions(&self, _id: u64) -> Option<MotionSet> {
+        None
+    }
+
+    fn set_motions(&mut self, _id: u64, _motions: MotionSet) {}
+
+    fn forget_motion(&mut self, _motion: &MotionRef) {}
 
     fn uses_sprite(&self, _asset: &str) -> bool {
         false
@@ -60,6 +72,44 @@ pub enum LookTarget {
 }
 
 #[derive(Debug, Clone)]
+pub struct MotionEdit {
+    pub id: u64,
+    pub key: Option<usize>,
+    pub bone: Bone,
+    pub time: f32,
+    pub playing: bool,
+    pub yaw: f32,
+}
+
+impl MotionEdit {
+    pub fn new(id: u64) -> Self {
+        Self {
+            id,
+            key: Some(0),
+            bone: Bone::UpperArmRight,
+            time: 0.0,
+            playing: true,
+            yaw: 0.6,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum SharedTab {
+    #[default]
+    Characters,
+    Movements,
+    Assets,
+}
+
+#[derive(Debug, Clone, Default)]
+pub struct SharedView {
+    pub characters: CharacterLibrary,
+    pub motions: MotionLibrary,
+    pub assets: Vec<String>,
+}
+
+#[derive(Debug, Clone)]
 pub struct Status {
     pub text: String,
     pub error: bool,
@@ -85,11 +135,21 @@ pub struct Workspace<S: SceneDoc> {
     pub library_draft: Option<(String, CharacterLook)>,
     pub characters: CharacterLibrary,
     characters_saved: CharacterLibrary,
+    pub motions: MotionLibrary,
+    motions_saved: MotionLibrary,
+    pub motion_edit: Option<MotionEdit>,
+    pub preview_motion: Option<(LookTarget, MotionRef)>,
+    pub key_clipboard: Option<Key>,
+    pub shared: Option<SharedLibrary>,
+    pub shared_open: bool,
+    pub shared_tab: SharedTab,
+    pub shared_view: Option<SharedView>,
 }
 
 impl<S: SceneDoc> Workspace<S> {
     pub fn open(project: Project) -> Result<Self, ProjectError> {
         let characters = project.load_characters()?;
+        let motions = project.load_motions()?;
         let mut workspace = Self {
             scenes: project.scenes()?,
             assets: project.assets()?,
@@ -109,6 +169,15 @@ impl<S: SceneDoc> Workspace<S> {
             library_draft: None,
             characters_saved: characters.clone(),
             characters,
+            motions_saved: motions.clone(),
+            motions,
+            motion_edit: None,
+            preview_motion: None,
+            key_clipboard: None,
+            shared: crate::recent::config_dir().map(|dir| SharedLibrary::new(dir.join("library"))),
+            shared_open: false,
+            shared_tab: SharedTab::default(),
+            shared_view: None,
         };
         let start = workspace
             .project
@@ -168,21 +237,35 @@ impl<S: SceneDoc> Workspace<S> {
         if self.dirty() {
             self.save();
         }
-        self.flush_characters();
+        self.flush_libraries();
     }
 
-    pub fn flush_characters(&mut self) {
-        if self.characters == self.characters_saved {
-            return;
+    pub fn flush_libraries(&mut self) {
+        if self.characters != self.characters_saved {
+            if let Err(e) = self.project.save_characters(&self.characters) {
+                self.error(tf("cannot_save_library", &[("error", &e)]));
+            }
+            self.characters_saved = self.characters.clone();
         }
-        if let Err(e) = self.project.save_characters(&self.characters) {
-            self.error(tf("cannot_save_library", &[("error", &e)]));
+        if self.motions != self.motions_saved {
+            if let Err(e) = self.project.save_motions(&self.motions) {
+                self.error(tf("cannot_save_library", &[("error", &e)]));
+            }
+            self.motions_saved = self.motions.clone();
         }
-        self.characters_saved = self.characters.clone();
     }
 
     pub fn save_character(&mut self, name: &str, look: CharacterLook) -> u64 {
-        let id = self.characters.add(name, look);
+        self.save_character_with(name, look, MotionSet::default())
+    }
+
+    pub fn save_character_with(
+        &mut self,
+        name: &str,
+        look: CharacterLook,
+        motions: MotionSet,
+    ) -> u64 {
+        let id = self.characters.add_with_motions(name, look, motions);
         self.library_draft = None;
         self.library_edit = Some(id);
         let name = self
@@ -258,6 +341,209 @@ impl<S: SceneDoc> Workspace<S> {
             Some(LookTarget::Entity(id)) => self.scene.set_character(id, Some(look)),
             None => {}
         }
+    }
+
+    pub fn previewed_motion(&self) -> Option<&MotionRef> {
+        let (target, motion) = self.preview_motion.as_ref()?;
+        (self.library_open && self.look_target() == Some(*target)).then_some(motion)
+    }
+
+    pub fn target_motions(&self) -> Option<MotionSet> {
+        match self.look_target()? {
+            LookTarget::Draft => None,
+            LookTarget::Saved(id) => self.characters.get(id).map(|c| c.motions.clone()),
+            LookTarget::Entity(id) => self.scene.motions(id),
+        }
+    }
+
+    pub fn set_target_motions(&mut self, motions: MotionSet) {
+        match self.look_target() {
+            Some(LookTarget::Saved(id)) => {
+                if let Some(character) = self.characters.get_mut(id) {
+                    character.motions = motions;
+                }
+            }
+            Some(LookTarget::Entity(id)) => self.scene.set_motions(id, motions),
+            _ => {}
+        }
+    }
+
+    pub fn motion(&self, motion: &MotionRef) -> &Motion {
+        crate::model::resolve(motion, &self.motions)
+    }
+
+    pub fn create_motion(&mut self, mut motion: Motion) -> u64 {
+        if motion.name.is_empty() {
+            motion.name = t("movement");
+        }
+        let id = self.motions.add(motion);
+        self.motion_edit = Some(MotionEdit::new(id));
+        id
+    }
+
+    pub fn delete_motion(&mut self, id: u64) {
+        let Some(motion) = self.motions.remove(id) else {
+            return;
+        };
+        let gone = MotionRef::Project(id);
+        for character in &mut self.characters.characters {
+            self.motions.forget(&mut character.motions, id);
+        }
+        self.scene.forget_motion(&gone);
+        if self.motion_edit.as_ref().is_some_and(|e| e.id == id) {
+            self.motion_edit = None;
+        }
+        if self
+            .preview_motion
+            .as_ref()
+            .is_some_and(|(_, m)| *m == gone)
+        {
+            self.preview_motion = None;
+        }
+        self.info(tf("deleted_movement", &[("name", &motion.name)]));
+    }
+
+    fn with_shared(
+        &mut self,
+        run: impl FnOnce(&mut Self, &SharedLibrary) -> Result<String, ProjectError>,
+    ) {
+        let Some(shared) = self.shared.clone() else {
+            self.error(t("no_shared_library"));
+            return;
+        };
+        self.shared_view = None;
+        match run(self, &shared) {
+            Ok(text) => self.info(text),
+            Err(e) => self.error(tf("cannot_use_shared_library", &[("error", &e)])),
+        }
+    }
+
+    pub fn export_character(&mut self, id: u64) {
+        self.with_shared(|ws, shared| {
+            let mut characters = shared.load_characters()?;
+            let mut motions = shared.load_motions()?;
+            copy_character(
+                (&ws.characters, &ws.motions),
+                id,
+                (&mut characters, &mut motions),
+            );
+            shared.save_motions(&motions)?;
+            shared.save_characters(&characters)?;
+            let name = ws
+                .characters
+                .get(id)
+                .map_or_else(String::new, |c| c.name.clone());
+            Ok(tf("exported", &[("name", &name)]))
+        });
+    }
+
+    pub fn import_character(&mut self, id: u64) {
+        self.with_shared(|ws, shared| {
+            let characters = shared.load_characters()?;
+            let motions = shared.load_motions()?;
+            let copied = copy_character(
+                (&characters, &motions),
+                id,
+                (&mut ws.characters, &mut ws.motions),
+            );
+            if let Some(copied) = copied {
+                ws.edit_character(copied);
+            }
+            let name = characters
+                .get(id)
+                .map_or_else(String::new, |c| c.name.clone());
+            Ok(tf("imported", &[("name", &name)]))
+        });
+    }
+
+    pub fn export_motion(&mut self, id: u64) {
+        self.with_shared(|ws, shared| {
+            let mut motions = shared.load_motions()?;
+            ws.motions.copy_into(id, &mut motions);
+            shared.save_motions(&motions)?;
+            let name = ws
+                .motions
+                .get(id)
+                .map_or_else(String::new, |m| m.name.clone());
+            Ok(tf("exported", &[("name", &name)]))
+        });
+    }
+
+    pub fn import_motion(&mut self, id: u64) {
+        self.with_shared(|ws, shared| {
+            let motions = shared.load_motions()?;
+            if let Some(copied) = motions.copy_into(id, &mut ws.motions) {
+                ws.motion_edit = Some(MotionEdit::new(copied));
+            }
+            let name = motions.get(id).map_or_else(String::new, |m| m.name.clone());
+            Ok(tf("imported", &[("name", &name)]))
+        });
+    }
+
+    pub fn export_asset(&mut self, name: &str) {
+        let path = self.project.asset_path(name);
+        self.with_shared(|_, shared| {
+            shared.add_asset(&path)?;
+            Ok(tf("exported", &[("name", &name)]))
+        });
+    }
+
+    pub fn shared_view(&mut self) -> Option<&SharedView> {
+        if self.shared_view.is_none() {
+            let shared = self.shared.clone()?;
+            let loaded = (|| -> Result<SharedView, ProjectError> {
+                Ok(SharedView {
+                    characters: shared.load_characters()?,
+                    motions: shared.load_motions()?,
+                    assets: shared.assets()?,
+                })
+            })();
+            match loaded {
+                Ok(view) => self.shared_view = Some(view),
+                Err(e) => {
+                    self.error(tf("cannot_use_shared_library", &[("error", &e)]));
+                    self.shared_view = Some(SharedView::default());
+                }
+            }
+        }
+        self.shared_view.as_ref()
+    }
+
+    pub fn remove_shared_character(&mut self, id: u64) {
+        self.with_shared(|_, shared| {
+            let mut characters = shared.load_characters()?;
+            let name = characters.remove(id).map_or_else(String::new, |c| c.name);
+            shared.save_characters(&characters)?;
+            Ok(tf("removed_from_shared", &[("name", &name)]))
+        });
+    }
+
+    pub fn remove_shared_motion(&mut self, id: u64) {
+        self.with_shared(|_, shared| {
+            let mut motions = shared.load_motions()?;
+            let name = motions.remove(id).map_or_else(String::new, |m| m.name);
+            let mut characters = shared.load_characters()?;
+            for character in &mut characters.characters {
+                motions.forget(&mut character.motions, id);
+            }
+            shared.save_characters(&characters)?;
+            shared.save_motions(&motions)?;
+            Ok(tf("removed_from_shared", &[("name", &name)]))
+        });
+    }
+
+    pub fn remove_shared_asset(&mut self, name: &str) {
+        self.with_shared(|_, shared| {
+            shared.remove_asset(name)?;
+            Ok(tf("removed_from_shared", &[("name", &name)]))
+        });
+    }
+
+    pub fn import_asset_from_shared(&mut self, name: &str, cache: &mut ImageCache) {
+        let Some(shared) = self.shared.clone() else {
+            return;
+        };
+        self.import_assets(&[shared.asset_path(name)], cache);
     }
 
     pub fn open_scene(&mut self, name: &str) {
@@ -403,6 +689,6 @@ pub fn track_history<S: SceneDoc>(
     if !settling {
         let workspace = &mut *workspace;
         workspace.history.commit(&workspace.scene);
-        workspace.flush_characters();
+        workspace.flush_libraries();
     }
 }

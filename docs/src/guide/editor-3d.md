@@ -52,3 +52,9 @@ Click an empty area to show the **Scene** settings:
 - **Gravity**
 - **Background**
 - **Movement**: how the player moves in play mode.
+
+## Library
+
+The 3D library has **Characters** and **Movements**.
+To make and change movements, see [The movement editor](movement-editor.md).
+To use characters and movements in other projects, see [The shared library](shared-library.md).

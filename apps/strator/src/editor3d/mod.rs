@@ -1,8 +1,10 @@
 mod canvas;
+mod motion_ui;
 mod ui;
 
 use bevy::prelude::*;
 use strator_library::character::CharacterLook;
+use strator_library::motion::{MotionRef, MotionSet};
 use strator_project::{Entity3d, EntityKind, Scene3d, TileMaterial};
 
 use crate::AppState;
@@ -103,6 +105,25 @@ impl SceneDoc for Scene3d {
         if let Some(entity) = self.get_mut(id) {
             entity.character = Some(CharacterLook::default());
             entity.size = strator_project::MODEL_SIZE;
+        }
+    }
+
+    fn motions(&self, id: u64) -> Option<MotionSet> {
+        self.get(id)
+            .filter(|e| e.character.is_some())
+            .map(|e| e.motions.clone())
+    }
+
+    fn set_motions(&mut self, id: u64, motions: MotionSet) {
+        if let Some(entity) = self.get_mut(id) {
+            entity.motions = motions;
+        }
+    }
+
+    fn forget_motion(&mut self, motion: &MotionRef) {
+        for entity in &mut self.entities {
+            entity.motions.slots.retain(|_, m| m != motion);
+            entity.motions.custom.retain(|_, m| m != motion);
         }
     }
 }

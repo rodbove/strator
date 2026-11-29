@@ -21,6 +21,20 @@ pub fn validate_name(name: &str) -> Result<&str, ProjectError> {
     Ok(name)
 }
 
+pub(crate) fn unique_name(base: &str, fallback: &str, taken: impl Fn(&str) -> bool) -> String {
+    let base = match base.trim() {
+        "" => fallback,
+        trimmed => trimmed,
+    };
+    if !taken(base) {
+        return base.to_string();
+    }
+    (2..)
+        .map(|n| format!("{base} {n}"))
+        .find(|name| !taken(name))
+        .unwrap_or_else(|| base.to_string())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

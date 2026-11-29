@@ -4,14 +4,16 @@ use strator_library::character::CharacterLook;
 use strator_project::{Entity3d, EntityKind, MAX_TILE_HEIGHT, MODEL_SIZE, Movement, TileMaterial};
 
 use super::canvas::{Canvas3d, Target};
+use super::motion_ui;
 use super::{Brush, Tool3d, Workspace3d};
 use crate::AppState;
+use crate::editor::global;
 use crate::editor::library::{self, LibraryAction};
 use crate::editor::ui as shared;
 use crate::i18n::{self, t, tf};
 use crate::images::ImageCache;
 use crate::iso::IsoView;
-use crate::preview3d::ModelPreview;
+use crate::preview3d::{ModelPreview, PreviewSlot};
 use crate::view::{self, UiArea};
 
 #[derive(Default)]
@@ -50,7 +52,7 @@ fn editor_ui(
     top_bar(&mut root, ws, &mut view, &mut requests);
     status_bar(&mut root, ws, &canvas, &view);
     let show = |ui: &mut egui::Ui, look: &CharacterLook, height: f32| {
-        let id = preview.show(look)?;
+        let id = preview.show(PreviewSlot::Character, look)?;
         let size = egui::vec2(height * preview.aspect(), height);
         Some(ui.add(
             egui::Image::new(egui::load::SizedTexture::new(id, size)).sense(egui::Sense::click()),
@@ -66,8 +68,10 @@ fn editor_ui(
                 ui.separator();
                 action = entities_section(ui, ws, &view);
                 ui.separator();
-                ui.strong(t("library"));
+                library::section_title(ui, &t("library"), |ui| library::shared_button(ui, ws));
                 library::characters_section(ui, ws);
+                ui.add_space(6.0);
+                motion_ui::movements_section(ui, ws);
             });
         });
     egui::Panel::right("inspector3d")
@@ -79,13 +83,21 @@ fn editor_ui(
     let viewport = Some(root.available_rect_before_wrap());
 
     if ws.library_open
-        && let Some(found) = library::window(ctx, ws, &show)
+        && let Some(found) = library::window(ctx, ws, &show, &mut motion_ui::target_slots)
     {
         action = Some(found);
     }
-    if let Some(LibraryAction::AddToScene { name, look }) = action {
+    global::window(ctx, ws, true, false);
+    motion_ui::editor_window(ctx, ws, &preview);
+    if let Some(LibraryAction::AddToScene {
+        name,
+        look,
+        motions,
+    }) = action
+    {
         let mut entity = Entity3d::npc(spawn_point(ws, &view, MODEL_SIZE), look);
         entity.name = name;
+        entity.motions = motions;
         ws.add_entity(entity);
         ws.tool = Tool3d::Select;
     }
@@ -372,6 +384,7 @@ fn inspector(ui: &mut egui::Ui, ws: &mut Workspace3d, brush: &mut Brush, show: l
         });
     ui.add_space(8.0);
     library::inspector_section(ui, ws, show);
+    motion_ui::entity_slots(ui, ws);
     ui.add_space(8.0);
     ui.horizontal_wrapped(|ui| {
         if ui.button(t("duplicate")).on_hover_text("Ctrl+D").clicked() {

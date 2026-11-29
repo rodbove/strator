@@ -5,6 +5,8 @@ use strator_library::character::{
     CharacterLook, FRAME_COUNT, FRAME_HEIGHT, FRAME_WIDTH, Part, STYLE_COUNT,
 };
 
+use strator_library::motion::MotionSet;
+
 use super::Workspace;
 use crate::i18n::{self, t};
 use crate::workspace::{self, LookTarget, SceneDoc};
@@ -13,8 +15,14 @@ pub type Previews = HashMap<CharacterLook, egui::TextureId>;
 
 pub type ShowLook<'a> = &'a dyn Fn(&mut egui::Ui, &CharacterLook, f32) -> Option<egui::Response>;
 
+pub type Extra<'a, S> = &'a mut dyn FnMut(&mut egui::Ui, &mut workspace::Workspace<S>);
+
 pub enum LibraryAction {
-    AddToScene { name: String, look: CharacterLook },
+    AddToScene {
+        name: String,
+        look: CharacterLook,
+        motions: MotionSet,
+    },
 }
 
 pub fn wanted_previews(ws: &Workspace) -> Vec<CharacterLook> {
@@ -80,6 +88,7 @@ pub fn character_menu<S: SceneDoc>(
         action = Some(LibraryAction::AddToScene {
             name: t("character"),
             look: CharacterLook::random(ws.random_seed()),
+            motions: MotionSet::default(),
         });
         ui.close();
     }
@@ -92,12 +101,23 @@ pub fn character_menu<S: SceneDoc>(
                 action = Some(LibraryAction::AddToScene {
                     name: character.name.clone(),
                     look: character.look,
+                    motions: character.motions.clone(),
                 });
                 ui.close();
             }
         }
     });
     action
+}
+
+pub fn shared_button<S: SceneDoc>(ui: &mut egui::Ui, ws: &mut workspace::Workspace<S>) {
+    if ui
+        .small_button(t("shared_library"))
+        .on_hover_text(t("shared_library_hint"))
+        .clicked()
+    {
+        ws.shared_open = !ws.shared_open;
+    }
 }
 
 pub fn characters_section<S: SceneDoc>(ui: &mut egui::Ui, ws: &mut workspace::Workspace<S>) {
@@ -134,6 +154,7 @@ pub fn window<S: SceneDoc>(
     ctx: &egui::Context,
     ws: &mut workspace::Workspace<S>,
     show: ShowLook,
+    extra: Extra<S>,
 ) -> Option<LibraryAction> {
     let mut open = ws.library_open;
     let mut action = None;
@@ -151,6 +172,12 @@ pub fn window<S: SceneDoc>(
                 ui.separator();
                 ui.vertical(|ui| {
                     action = style_editor(ui, ws, show);
+                    if matches!(
+                        ws.look_target(),
+                        Some(LookTarget::Saved(_) | LookTarget::Entity(_))
+                    ) {
+                        extra(ui, ws);
+                    }
                 });
             });
         });
@@ -281,6 +308,11 @@ fn style_editor<S: SceneDoc>(
                             .characters
                             .get(id)
                             .map_or_else(String::new, |c| c.name.clone());
+                        let motions = ws
+                            .characters
+                            .get(id)
+                            .map(|c| c.motions.clone())
+                            .unwrap_or_default();
                         if ui
                             .add_enabled(ws.current.is_some(), egui::Button::new(t("add_to_scene")))
                             .clicked()
@@ -288,6 +320,7 @@ fn style_editor<S: SceneDoc>(
                             action = Some(LibraryAction::AddToScene {
                                 name: name.clone(),
                                 look,
+                                motions: motions.clone(),
                             });
                         }
                         let selected = ws.selected.filter(|id| ws.scene.has_character_slot(*id));
@@ -301,17 +334,26 @@ fn style_editor<S: SceneDoc>(
                             && let Some(entity) = selected
                         {
                             ws.scene.set_character(entity, Some(look));
+                            ws.scene.set_motions(entity, motions.clone());
                         }
                         if ui.button(t("duplicate")).clicked() {
-                            ws.save_character(&name, look);
+                            ws.save_character_with(&name, look, motions);
+                        }
+                        if ui
+                            .button(t("export"))
+                            .on_hover_text(t("export_hint"))
+                            .clicked()
+                        {
+                            ws.export_character(id);
                         }
                         if ui.button(t("delete")).clicked() {
                             ws.delete_character(id);
                         }
                     }
-                    LookTarget::Entity(_) => {
+                    LookTarget::Entity(entity) => {
                         if ui.button(t("save_to_library")).clicked() {
-                            ws.save_character(&t("character"), look);
+                            let motions = ws.scene.motions(entity).unwrap_or_default();
+                            ws.save_character_with(&t("character"), look, motions);
                         }
                     }
                 }
@@ -424,7 +466,8 @@ pub fn inspector_section<S: SceneDoc>(
             ws.library_open = true;
         }
         if ui.button(t("save_to_library")).clicked() {
-            ws.save_character(&t("character"), look);
+            let motions = ws.scene.motions(id).unwrap_or_default();
+            ws.save_character_with(&t("character"), look, motions);
         }
         if ui.button(t("remove_character")).clicked() {
             remove = true;

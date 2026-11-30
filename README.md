@@ -33,6 +33,7 @@ You make levels in an editor, and then you play them in the same window.
 - Rivals that stand, wander, patrol or chase the player.
 - Health, a time limit and goals: collect items, reach a place or survive.
 - Win and lose screens, or a built-in end panel.
+- Story messages with a speaker and translations, from triggers and pickups.
 
 ### Characters and movements
 

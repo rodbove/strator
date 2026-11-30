@@ -39,6 +39,9 @@ A rival role has `moves` (`stand`, `wander` or `patrol`), `speed`, `wander`, `pa
 
 A 3D scene can have `rules`: `health`, `time_limit` and `goals`.
 A goal is `{"goal": "collect", "item": "Supplies", "count": 3}`, `{"goal": "reach", "target": 12}` or `{"goal": "survive", "seconds": 60}`.
+A trigger role is `{"role": "trigger", "once": true, "message": {...}}`.
+A message has `speaker`, `text`, `translations` (a map from a language code to a text) and `pause`.
+A pickup can also have a `message`.
 The startup file can have `win` and `lose` screens, with the same fields as the `menu` screen.
 
 A 3D tile has `x`, `z`, a `height` level and a `material`.

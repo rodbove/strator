@@ -1,5 +1,7 @@
 use bevy_egui::egui;
-use strator_project::{Entity3d, EntityKind, Goal, RivalMove, Role, Scene3d};
+use strator_project::{
+    Entity3d, EntityKind, GameLanguage, Goal, Message, RivalMove, Role, Scene3d,
+};
 
 use crate::i18n::t;
 
@@ -7,6 +9,7 @@ pub fn kind_label(entity: &Entity3d) -> String {
     match &entity.role {
         Some(Role::Pickup(_)) => t("pickup"),
         Some(Role::Rival(_)) => t("rival"),
+        Some(Role::Trigger(_)) => t("trigger"),
         None => crate::i18n::kind(&entity.kind),
     }
 }
@@ -144,11 +147,53 @@ fn move_label(moves: RivalMove) -> String {
     }
 }
 
+pub fn message_rows(
+    ui: &mut egui::Ui,
+    message: &mut Message,
+    languages: &[GameLanguage],
+    with_pause: bool,
+) {
+    ui.label(t("speaker")).on_hover_text(t("speaker_hint"));
+    ui.add(egui::TextEdit::singleline(&mut message.speaker).desired_width(160.0));
+    ui.end_row();
+    ui.label(t("story_text"));
+    ui.add(
+        egui::TextEdit::multiline(&mut message.text)
+            .desired_rows(3)
+            .desired_width(200.0),
+    );
+    ui.end_row();
+    for language in languages.iter().skip(1) {
+        ui.label(format!("{} ({})", t("story_text"), language.name));
+        let text = message
+            .translations
+            .entry(language.code.clone())
+            .or_default();
+        ui.add(
+            egui::TextEdit::multiline(text)
+                .desired_rows(2)
+                .desired_width(200.0)
+                .hint_text(message.text.as_str()),
+        );
+        ui.end_row();
+    }
+    message
+        .translations
+        .retain(|_, text| !text.trim().is_empty());
+    if with_pause {
+        ui.label(t("pause_game"))
+            .on_hover_text(t("pause_game_hint"));
+        ui.checkbox(&mut message.pause, "");
+        ui.end_row();
+    }
+}
+
 pub fn role_rows(
     ui: &mut egui::Ui,
     entity: &mut Entity3d,
     items: &[String],
     pick_path: &mut Option<u64>,
+    languages: &[GameLanguage],
 ) {
     let id = entity.id;
     let Some(role) = &mut entity.role else { return };
@@ -177,6 +222,17 @@ pub fn role_rows(
             ui.end_row();
             ui.label(t("heal")).on_hover_text(t("heal_hint"));
             ui.add(egui::DragValue::new(&mut pickup.heal).range(0..=99));
+            ui.end_row();
+            ui.label(t("pickup_message"))
+                .on_hover_text(t("pickup_message_hint"));
+            ui.end_row();
+            message_rows(ui, &mut pickup.message, languages, true);
+        }
+        Role::Trigger(trigger) => {
+            message_rows(ui, &mut trigger.message, languages, true);
+            ui.label(t("trigger_once"))
+                .on_hover_text(t("trigger_once_hint"));
+            ui.checkbox(&mut trigger.once, "");
             ui.end_row();
         }
         Role::Rival(rival) => {

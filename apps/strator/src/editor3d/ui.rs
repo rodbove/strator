@@ -317,6 +317,16 @@ fn entities_section(
                     ws.add_entity(Entity3d::rival(at, look));
                     ui.close();
                 }
+                if ui
+                    .button(t("trigger"))
+                    .on_hover_text(t("trigger_hint"))
+                    .clicked()
+                {
+                    let size = Vec3::new(1.0, 2.0, 1.0);
+                    let at = spawn_point(ws, view, size);
+                    ws.add_entity(Entity3d::trigger(at, &t("trigger_default_text")));
+                    ui.close();
+                }
                 ui.separator();
                 ui.menu_button(t("character"), |ui| {
                     action = library::character_menu(ui, ws);
@@ -369,6 +379,7 @@ fn inspector(
         return;
     };
     let items = ws.scene.items();
+    let languages = ws.startup.settings.languages.clone();
     let entity = ws.scene.get_mut(id).expect("selected entity exists");
     ui.strong(format!("{} #{}", game_ui::kind_label(entity), entity.id));
     ui.add_space(4.0);
@@ -426,13 +437,13 @@ fn inspector(
             });
             ui.end_row();
 
-            if entity.character.is_none() {
+            if entity.character.is_none() && !entity.is_trigger() {
                 ui.label(t("color"));
                 shared::color_edit(ui, &mut entity.color);
                 ui.end_row();
             }
 
-            game_ui::role_rows(ui, entity, &items, pick_path);
+            game_ui::role_rows(ui, entity, &items, pick_path, &languages);
 
             if let EntityKind::Player(settings) = &mut entity.kind {
                 ui.label(t("speed"));

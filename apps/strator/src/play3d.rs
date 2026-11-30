@@ -9,7 +9,9 @@ use crate::AppState;
 use crate::editor3d::{Workspace3d, pick_point, spawn_scene};
 use std::collections::BTreeMap;
 
-use crate::game3d::{self, Gait, Inventory, Outcome, Pickup3d, Progress, Rival3d, Target};
+use crate::game3d::{
+    self, Gait, Inventory, Outcome, Pickup3d, Progress, Rival3d, Story, Target, Trigger3d,
+};
 use crate::i18n::{t, tf};
 use crate::intro::{PlayChoice, chosen_scene};
 use crate::iso::{self, IsoCamera, IsoView};
@@ -53,10 +55,12 @@ struct Session3d {
     progress: Progress,
     targets: BTreeMap<u64, Target>,
     end_shown: bool,
+    story: Story,
+    language: Option<String>,
 }
 
 #[derive(Component)]
-struct Pickup3dHeal(u32);
+struct Pickup3dHeal(u32, strator_project::Message);
 
 pub fn plugin(app: &mut App) {
     app.add_systems(
@@ -70,7 +74,7 @@ pub fn plugin(app: &mut App) {
             (controls, click_to_move, simulate, collect, rivals)
                 .chain()
                 .run_if(playing),
-            (game_rules, animate_idle),
+            (story, game_rules, animate_idle),
         )
             .chain()
             .run_if(crate::options::running)
@@ -114,7 +118,11 @@ fn start(
     mut meshes: ResMut<Assets<Mesh>>,
     mut materials: ResMut<Assets<StandardMaterial>>,
     mut view: ResMut<IsoView>,
-    choice: Option<Res<PlayChoice>>,
+    (choice, game, store): (
+        Option<Res<PlayChoice>>,
+        Option<Res<crate::options::GameRun>>,
+        Res<crate::options::PlayerStore>,
+    ),
 ) {
     let (scene_name, loaded) = chosen_scene::<Scene3d>(&workspace, choice.as_deref());
     commands.remove_resource::<PlayChoice>();
@@ -157,8 +165,17 @@ fn start(
                         base: entity.position,
                         size: entity.size,
                     },
-                    Pickup3dHeal(pickup.heal),
+                    Pickup3dHeal(pickup.heal, pickup.message.clone()),
                 ));
+            }
+            if let Some(trigger) = entity.role.as_ref().and_then(|r| r.trigger()) {
+                commands.entity(spawned).insert(Trigger3d {
+                    message: trigger.message.clone(),
+                    once: trigger.once,
+                    area: Aabb::new(entity.position, entity.size),
+                    inside: false,
+                    fired: false,
+                });
             }
             if let Some(rival) = entity.role.as_ref().and_then(|r| r.rival())
                 && entity.character.is_some()
@@ -240,6 +257,8 @@ fn start(
             })
             .collect(),
         end_shown: false,
+        story: Story::default(),
+        language: game.as_ref().and_then(|g| g.language(&store.current)),
     });
 }
 
@@ -495,6 +514,9 @@ fn collect(
             if game3d::touches(&player.body.aabb, pickup) {
                 session.inventory.add(&pickup.item, pickup.amount);
                 session.progress.heal(heal.0);
+                if !heal.1.is_empty() {
+                    session.story.push(heal.1.clone());
+                }
                 commands.entity(entity).despawn();
             }
         }
@@ -556,7 +578,37 @@ fn rivals(
 }
 
 fn playing(session: Option<Res<Session3d>>) -> bool {
-    session.is_some_and(|s| s.progress.outcome.is_none())
+    session.is_some_and(|s| s.progress.outcome.is_none() && !s.story.paused())
+}
+
+fn story(
+    time: Res<Time>,
+    keys: Res<ButtonInput<KeyCode>>,
+    mut session: ResMut<Session3d>,
+    players: Query<&Player3d>,
+    mut triggers: Query<&mut Trigger3d>,
+) {
+    let session = &mut *session;
+    if session.progress.outcome.is_some() {
+        return;
+    }
+    for player in &players {
+        for mut trigger in &mut triggers {
+            if let Some(message) = trigger.enter(&player.body.aabb) {
+                session.story.push(message);
+            }
+        }
+    }
+    let length = session
+        .story
+        .current
+        .as_ref()
+        .map_or(0, |m| m.shown(session.language.as_deref()).chars().count());
+    let dismiss = [KeyCode::Space, KeyCode::Enter, KeyCode::KeyE];
+    if session.story.paused() && keys.any_just_pressed(dismiss) {
+        session.story.press(length);
+    }
+    session.story.tick(time.delta_secs().min(MAX_DT), length);
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -571,6 +623,9 @@ fn game_rules(
 ) {
     let dt = time.delta_secs().min(MAX_DT);
     let session = &mut *session;
+    if session.story.paused() {
+        return;
+    }
     let mut reached = Vec::new();
     for (player, entity) in &players {
         for (id, target) in &session.targets {
@@ -625,7 +680,7 @@ fn animate_idle(
 fn play_ui(
     mut contexts: EguiContexts,
     mut area: ResMut<UiArea>,
-    session: Res<Session3d>,
+    mut session: ResMut<Session3d>,
     workspace: Res<Workspace3d>,
     game: Option<Res<crate::options::GameRun>>,
     mut next: ResMut<NextState<AppState>>,
@@ -680,6 +735,15 @@ fn play_ui(
             targets: &session.targets,
         },
     );
+    if session.progress.outcome.is_none()
+        && let Some(message) = &session.story.current
+    {
+        let text = message.shown(session.language.as_deref());
+        if game3d::message_box(ctx, viewport, &session.story, text, style) {
+            let length = text.chars().count();
+            session.story.press(length);
+        }
+    }
     let has_screen = |outcome: Outcome| match outcome {
         Outcome::Win => workspace.startup.win.is_some(),
         Outcome::Lose => workspace.startup.lose.is_some(),

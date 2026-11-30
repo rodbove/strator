@@ -15,6 +15,7 @@ const SELECT: Color = Color::srgb(1.0, 0.82, 0.25);
 const HOVER: Color = Color::srgba(1.0, 1.0, 1.0, 0.7);
 const PATH: Color = Color::srgb(0.35, 0.85, 1.0);
 const SIGHT: Color = Color::srgba(1.0, 0.35, 0.3, 0.8);
+const TRIGGER: Color = Color::srgb(0.75, 0.5, 1.0);
 
 #[derive(Component)]
 pub struct Canvas3dEntity;
@@ -566,6 +567,16 @@ pub fn spawn_scene(
         tag(commands, entity, None);
     }
     for entity in &scene.entities {
+        if entity.is_trigger() {
+            let spawned = commands
+                .spawn((
+                    Transform::from_translation(entity.position),
+                    Visibility::default(),
+                ))
+                .id();
+            tag(commands, spawned, Some(entity));
+            continue;
+        }
         let spawned = match &entity.character {
             Some(look) => model::spawn_character(
                 commands,
@@ -654,6 +665,20 @@ fn overlay(mut gizmos: Gizmos, workspace: Res<Workspace3d>, canvas: Res<Canvas3d
             color,
         );
     };
+    for entity in workspace
+        .scene
+        .entities
+        .iter()
+        .filter(|e| e.is_trigger() && workspace.selected != Some(e.id))
+    {
+        cube(&mut gizmos, entity.position, entity.size, TRIGGER);
+        let ground = Vec3::new(entity.position.x, entity.min().y + 0.03, entity.position.z);
+        gizmos.rect(
+            Isometry3d::new(ground, Quat::from_rotation_x(std::f32::consts::FRAC_PI_2)),
+            Vec2::new(entity.size.x, entity.size.z) * 0.8,
+            TRIGGER,
+        );
+    }
     if let Some(entity) = workspace.selected.and_then(|id| workspace.scene.get(id)) {
         cube(&mut gizmos, entity.position, entity.size, SELECT);
         if let Some(Role::Rival(rival)) = &entity.role {

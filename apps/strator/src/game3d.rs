@@ -1,10 +1,10 @@
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
 use bevy::prelude::*;
 use bevy_egui::egui;
 use strator_library::motion::MotionSet;
 use strator_physics3d::{Aabb, Grid, find_path};
-use strator_project::{GameRules, Goal, Rival, RivalMove, SettingsStyle, TILE_STEP};
+use strator_project::{GameRules, Goal, Message, Rival, RivalMove, SettingsStyle, TILE_STEP};
 
 use crate::draw;
 use crate::i18n::{t, tf};
@@ -383,6 +383,146 @@ impl Progress {
     }
 }
 
+const LETTERS_PER_SECOND: f32 = 40.0;
+const READ_TIME: f32 = 2.0;
+const READ_PER_LETTER: f32 = 0.05;
+
+#[derive(Component, Debug, Clone)]
+pub struct Trigger3d {
+    pub message: Message,
+    pub once: bool,
+    pub area: Aabb,
+    pub inside: bool,
+    pub fired: bool,
+}
+
+impl Trigger3d {
+    pub fn enter(&mut self, player: &Aabb) -> Option<Message> {
+        let inside = self.area.overlaps(player);
+        let entered = inside && !self.inside;
+        self.inside = inside;
+        if !entered || (self.once && self.fired) || self.message.is_empty() {
+            return None;
+        }
+        self.fired = true;
+        Some(self.message.clone())
+    }
+}
+
+#[derive(Debug, Clone, Default)]
+pub struct Story {
+    queue: VecDeque<Message>,
+    pub current: Option<Message>,
+    pub time: f32,
+}
+
+impl Story {
+    pub fn push(&mut self, message: Message) {
+        self.queue.push_back(message);
+        if self.current.is_none() {
+            self.next();
+        }
+    }
+
+    fn next(&mut self) {
+        self.current = self.queue.pop_front();
+        self.time = 0.0;
+    }
+
+    pub fn paused(&self) -> bool {
+        self.current.as_ref().is_some_and(|m| m.pause)
+    }
+
+    pub fn letters(&self) -> usize {
+        (self.time * LETTERS_PER_SECOND) as usize
+    }
+
+    pub fn tick(&mut self, dt: f32, length: usize) {
+        let Some(message) = &self.current else {
+            return;
+        };
+        self.time += dt;
+        let read = length as f32 / LETTERS_PER_SECOND + READ_TIME + READ_PER_LETTER * length as f32;
+        if !message.pause && self.time >= read {
+            self.next();
+        }
+    }
+
+    pub fn press(&mut self, length: usize) {
+        if self.current.is_none() {
+            return;
+        }
+        if self.letters() < length {
+            self.time = length as f32 / LETTERS_PER_SECOND;
+        } else {
+            self.next();
+        }
+    }
+}
+
+pub fn message_box(
+    ctx: &egui::Context,
+    viewport: egui::Rect,
+    story: &Story,
+    text: &str,
+    style: &SettingsStyle,
+) -> bool {
+    let Some(message) = &story.current else {
+        return false;
+    };
+    let shown: String = text.chars().take(story.letters()).collect();
+    let width = (viewport.width() - 48.0).min(720.0);
+    let rect = egui::Rect::from_min_size(
+        egui::pos2(
+            viewport.center().x - width * 0.5,
+            viewport.bottom() - 24.0 - 150.0,
+        ),
+        egui::vec2(width, 150.0),
+    );
+    let layer = egui::LayerId::new(egui::Order::Middle, egui::Id::new("story_box"));
+    let painter = ctx.layer_painter(layer).with_clip_rect(viewport);
+    let text_color = draw::rgb(style.text);
+    painter.rect_filled(rect, 10.0, draw::rgba(style.panel, 0.92));
+    painter.rect_stroke(
+        rect,
+        10.0,
+        egui::Stroke::new(2.0, draw::rgb(style.accent)),
+        egui::StrokeKind::Inside,
+    );
+    let mut top = rect.top() + 16.0;
+    if !message.speaker.trim().is_empty() {
+        painter.text(
+            egui::pos2(rect.left() + 20.0, top),
+            egui::Align2::LEFT_TOP,
+            message.speaker.trim(),
+            egui::FontId::proportional(18.0),
+            draw::rgb(style.accent),
+        );
+        top += 28.0;
+    }
+    let galley = painter.layout(
+        shown,
+        egui::FontId::proportional(18.0),
+        text_color,
+        rect.width() - 40.0,
+    );
+    painter.galley(egui::pos2(rect.left() + 20.0, top), galley, text_color);
+    if message.pause && story.letters() >= text.chars().count() {
+        painter.text(
+            rect.right_bottom() - egui::vec2(16.0, 12.0),
+            egui::Align2::RIGHT_BOTTOM,
+            t("story_continue"),
+            egui::FontId::proportional(13.0),
+            text_color.gamma_multiply(0.6),
+        );
+    }
+    message.pause
+        && ctx.input(|i| i.pointer.primary_clicked())
+        && ctx
+            .pointer_interact_pos()
+            .is_some_and(|p| viewport.contains(p))
+}
+
 pub fn clock(seconds: f32) -> String {
     let total = seconds.ceil().max(0.0) as u32;
     format!("{}:{:02}", total / 60, total % 60)
@@ -748,6 +888,53 @@ mod tests {
             time_limit: 0.0,
             goals,
         }
+    }
+
+    fn said(text: &str, pause: bool) -> Message {
+        Message {
+            text: text.into(),
+            pause,
+            ..Message::default()
+        }
+    }
+
+    #[test]
+    fn shows_messages_in_order() {
+        let mut story = Story::default();
+        story.push(said("First", true));
+        story.push(said("Second", false));
+        assert!(story.paused());
+        story.tick(0.05, 5);
+        story.press(5);
+        assert_eq!(story.letters(), 5);
+        story.press(5);
+        assert_eq!(
+            story.current.as_ref().map(|m| m.text.as_str()),
+            Some("Second")
+        );
+        assert!(!story.paused());
+        story.tick(10.0, 6);
+        assert!(story.current.is_none());
+    }
+
+    #[test]
+    fn fires_a_trigger_on_enter() {
+        let mut trigger = Trigger3d {
+            message: said("Hello", true),
+            once: true,
+            area: Aabb::new(Vec3::ZERO, Vec3::ONE),
+            inside: false,
+            fired: false,
+        };
+        let inside = Aabb::new(Vec3::ZERO, Vec3::splat(0.5));
+        let outside = Aabb::new(Vec3::new(5.0, 0.0, 0.0), Vec3::splat(0.5));
+        assert!(trigger.enter(&inside).is_some());
+        assert!(trigger.enter(&inside).is_none());
+        trigger.enter(&outside);
+        assert!(trigger.enter(&inside).is_none());
+        trigger.once = false;
+        trigger.enter(&outside);
+        assert!(trigger.enter(&inside).is_some());
     }
 
     #[test]

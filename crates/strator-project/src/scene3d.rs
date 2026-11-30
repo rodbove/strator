@@ -3,7 +3,7 @@ use serde::{Deserialize, Serialize};
 use strator_library::character::CharacterLook;
 use strator_library::motion::MotionSet;
 
-use crate::{EntityKind, GameRules, PICKUP_SIZE, Pickup, PlayerSettings, Rival, Role};
+use crate::{EntityKind, GameRules, PICKUP_SIZE, Pickup, PlayerSettings, Rival, Role, Trigger};
 
 pub const TILE_STEP: f32 = 0.5;
 pub const TILE_BASE: f32 = -0.5;
@@ -307,6 +307,26 @@ impl Entity3d {
             kind: EntityKind::Decor,
             role: Some(Role::Pickup(Pickup::default())),
         }
+    }
+
+    pub fn trigger(position: Vec3, text: &str) -> Self {
+        let mut trigger = Trigger::default();
+        trigger.message.text = text.to_string();
+        Self {
+            id: 0,
+            name: "Trigger".into(),
+            position,
+            size: Vec3::new(1.0, 2.0, 1.0),
+            color: [0.65, 0.45, 0.95],
+            character: None,
+            motions: MotionSet::default(),
+            kind: EntityKind::Decor,
+            role: Some(Role::Trigger(trigger)),
+        }
+    }
+
+    pub fn is_trigger(&self) -> bool {
+        matches!(self.role, Some(Role::Trigger(_)))
     }
 
     pub fn min(&self) -> Vec3 {

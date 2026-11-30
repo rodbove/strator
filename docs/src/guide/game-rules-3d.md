@@ -134,3 +134,45 @@ A button with the **Go to the menu** action shows the menu screen.
 
 When the project has no end screen, the game shows a small panel with **Play again** and **Stop play test**.
 Press **R** during play to start the scene again.
+
+## Story messages
+
+A message shows a text in a box at the bottom of the game.
+A message can have a speaker name and a translation for each game language.
+
+| Setting | Meaning |
+| --- | --- |
+| Speaker | An optional name that shows above the text. |
+| Text | The text of the message. |
+| Text (language) | The translation of the text. An empty translation shows the main text. |
+| Pause the game | The game stops until the player presses **Space**, **Enter** or **E**, or clicks. When off, the message closes after a short time and the game continues. |
+
+When the text is still typing, the first press shows all of the text.
+The next press closes the message.
+When more than one message is ready, the messages show one after the other.
+
+### Triggers
+
+A trigger is an invisible area.
+When the player walks into the area, the trigger shows its message.
+
+1. Click **+** in **Entities**.
+2. Click **Trigger**.
+3. Move the trigger and change its size.
+4. Write the text.
+
+Set **Only once** to show the message only the first time.
+Put a trigger on the player start point to show a message when the scene starts.
+
+In the editor, a trigger shows as a purple outline.
+During play, the trigger is not visible.
+
+![A selected trigger in the editor](../images/trigger-editor.png)
+
+![A story message during play](../images/story-message.png)
+
+### Pickup messages
+
+A pickup can also have a message.
+The message shows when the player takes the pickup.
+Leave the text empty for no message.

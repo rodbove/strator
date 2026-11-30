@@ -1,5 +1,7 @@
 use serde::{Deserialize, Serialize};
 
+use crate::Translations;
+
 pub const PICKUP_SIZE: f32 = 0.4;
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -7,12 +9,20 @@ pub const PICKUP_SIZE: f32 = 0.4;
 pub enum Role {
     Pickup(Pickup),
     Rival(Rival),
+    Trigger(Trigger),
 }
 
 impl Role {
     pub fn pickup(&self) -> Option<&Pickup> {
         match self {
             Role::Pickup(pickup) => Some(pickup),
+            _ => None,
+        }
+    }
+
+    pub fn trigger(&self) -> Option<&Trigger> {
+        match self {
+            Role::Trigger(trigger) => Some(trigger),
             _ => None,
         }
     }
@@ -72,6 +82,8 @@ pub struct Pickup {
     pub item: String,
     pub amount: u32,
     pub heal: u32,
+    #[serde(skip_serializing_if = "Message::is_empty")]
+    pub message: Message,
 }
 
 impl Default for Pickup {
@@ -80,6 +92,57 @@ impl Default for Pickup {
             item: "Supplies".into(),
             amount: 1,
             heal: 0,
+            message: Message::default(),
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Message {
+    pub speaker: String,
+    pub text: String,
+    #[serde(skip_serializing_if = "Translations::is_empty")]
+    pub translations: Translations,
+    pub pause: bool,
+}
+
+impl Default for Message {
+    fn default() -> Self {
+        Self {
+            speaker: String::new(),
+            text: String::new(),
+            translations: Translations::new(),
+            pause: true,
+        }
+    }
+}
+
+impl Message {
+    pub fn is_empty(&self) -> bool {
+        self.text.trim().is_empty()
+    }
+
+    pub fn shown(&self, language: Option<&str>) -> &str {
+        language
+            .and_then(|code| self.translations.get(code))
+            .filter(|t| !t.trim().is_empty())
+            .unwrap_or(&self.text)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Trigger {
+    pub message: Message,
+    pub once: bool,
+}
+
+impl Default for Trigger {
+    fn default() -> Self {
+        Self {
+            message: Message::default(),
+            once: true,
         }
     }
 }
@@ -134,7 +197,7 @@ mod tests {
             Role::Pickup(Pickup {
                 item: "Rope ".into(),
                 amount: 2,
-                heal: 0,
+                ..Pickup::default()
             }),
             Role::Pickup(Pickup {
                 item: " ".into(),
@@ -174,14 +237,34 @@ mod tests {
     }
 
     #[test]
+    fn shows_a_translated_message() {
+        let mut message = Message {
+            text: "The tide is high".into(),
+            ..Message::default()
+        };
+        message
+            .translations
+            .insert("pt-BR".into(), "A maré está alta".into());
+        message.translations.insert("fr".into(), " ".into());
+        assert_eq!(message.shown(Some("pt-BR")), "A maré está alta");
+        assert_eq!(message.shown(Some("fr")), "The tide is high");
+        assert_eq!(message.shown(None), "The tide is high");
+        let role: Role =
+            serde_json::from_str(r#"{"role": "trigger", "message": {"text": "Hi"}}"#).unwrap();
+        let trigger = role.trigger().unwrap();
+        assert!(trigger.once && trigger.message.pause);
+        let pickup = serde_json::to_string(&Role::Pickup(Pickup::default())).unwrap();
+        assert!(!pickup.contains("message"));
+    }
+
+    #[test]
     fn reads_a_role_with_defaults() {
         let role: Role = serde_json::from_str(r#"{"role": "pickup", "item": "Food"}"#).unwrap();
         assert_eq!(
             role,
             Role::Pickup(Pickup {
                 item: "Food".into(),
-                amount: 1,
-                heal: 0,
+                ..Pickup::default()
             })
         );
     }

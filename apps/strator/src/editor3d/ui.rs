@@ -4,6 +4,7 @@ use strator_library::character::CharacterLook;
 use strator_project::{Entity3d, EntityKind, MAX_TILE_HEIGHT, MODEL_SIZE, Movement, TileMaterial};
 
 use super::canvas::{Canvas3d, Target};
+use super::game_ui;
 use super::motion_ui;
 use super::{Brush, Tool3d, Workspace3d};
 use crate::AppState;
@@ -295,6 +296,16 @@ fn entities_section(
                     ws.add_entity(Entity3d::player(at));
                     ui.close();
                 }
+                if ui
+                    .button(t("pickup"))
+                    .on_hover_text(t("pickup_hint"))
+                    .clicked()
+                {
+                    let size = Vec3::splat(strator_project::PICKUP_SIZE);
+                    let at = spawn_point(ws, view, size);
+                    ws.add_entity(Entity3d::pickup(at));
+                    ui.close();
+                }
                 ui.separator();
                 ui.menu_button(t("character"), |ui| {
                     action = library::character_menu(ui, ws);
@@ -311,7 +322,7 @@ fn entities_section(
     ui.weak(tf("tile_count", &[("count", &ws.scene.tiles.len())]));
     let mut clicked = None;
     for entity in ws.scene.entities.iter().rev() {
-        let text = format!("{}  ·  {}", entity.name, i18n::kind(&entity.kind));
+        let text = format!("{}  ·  {}", entity.name, game_ui::kind_label(entity));
         if ui
             .selectable_label(ws.selected == Some(entity.id), text)
             .clicked()
@@ -340,8 +351,9 @@ fn inspector(ui: &mut egui::Ui, ws: &mut Workspace3d, brush: &mut Brush, show: l
         scene_settings(ui, ws);
         return;
     };
+    let items = ws.scene.items();
     let entity = ws.scene.get_mut(id).expect("selected entity exists");
-    ui.strong(format!("{} #{}", i18n::kind(&entity.kind), entity.id));
+    ui.strong(format!("{} #{}", game_ui::kind_label(entity), entity.id));
     ui.add_space(4.0);
     egui::Grid::new("inspector3d")
         .num_columns(2)
@@ -351,7 +363,7 @@ fn inspector(ui: &mut egui::Ui, ws: &mut Workspace3d, brush: &mut Brush, show: l
             ui.text_edit_singleline(&mut entity.name);
             ui.end_row();
 
-            if !matches!(entity.kind, EntityKind::Player(_)) {
+            if !matches!(entity.kind, EntityKind::Player(_)) && entity.role.is_none() {
                 ui.label(t("type"));
                 let mut solid = entity.kind == EntityKind::Block;
                 egui::ComboBox::from_id_salt("kind3d")
@@ -402,6 +414,8 @@ fn inspector(ui: &mut egui::Ui, ws: &mut Workspace3d, brush: &mut Brush, show: l
                 shared::color_edit(ui, &mut entity.color);
                 ui.end_row();
             }
+
+            game_ui::role_rows(ui, entity, &items);
 
             if let EntityKind::Player(settings) = &mut entity.kind {
                 ui.label(t("speed"));

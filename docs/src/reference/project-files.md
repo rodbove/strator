@@ -33,6 +33,8 @@ The `kind` is `block`, `decor` or `player`.
 A character entity also has a `character` field with its look.
 A 3D character entity can also have a `motions` field.
 The field tells which movement the character plays for each state.
+A 3D game entity has a `role` field. See [3D game rules](../guide/game-rules-3d.md).
+A pickup role is `{"role": "pickup", "item": "Supplies", "amount": 1}`.
 
 A 3D tile has `x`, `z`, a `height` level and a `material`.
 

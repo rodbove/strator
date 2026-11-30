@@ -3,7 +3,7 @@ use serde::{Deserialize, Serialize};
 use strator_library::character::CharacterLook;
 use strator_library::motion::MotionSet;
 
-use crate::{EntityKind, PlayerSettings};
+use crate::{EntityKind, PICKUP_SIZE, Pickup, PlayerSettings, Role};
 
 pub const TILE_STEP: f32 = 0.5;
 pub const TILE_BASE: f32 = -0.5;
@@ -131,6 +131,8 @@ pub struct Entity3d {
     #[serde(default, skip_serializing_if = "MotionSet::is_default")]
     pub motions: MotionSet,
     pub kind: EntityKind,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub role: Option<Role>,
 }
 
 impl Default for Scene3d {
@@ -227,6 +229,10 @@ impl Scene3d {
         Some(self.entities.remove(index))
     }
 
+    pub fn items(&self) -> Vec<String> {
+        crate::item_names(self.entities.iter().filter_map(|e| e.role.as_ref()))
+    }
+
     pub fn player(&self) -> Option<&Entity3d> {
         self.entities
             .iter()
@@ -245,6 +251,7 @@ impl Entity3d {
             character: None,
             motions: MotionSet::default(),
             kind: EntityKind::Block,
+            role: None,
         }
     }
 
@@ -258,6 +265,7 @@ impl Entity3d {
             character: Some(CharacterLook::default()),
             motions: MotionSet::default(),
             kind: EntityKind::Player(PlayerSettings::default_3d()),
+            role: None,
         }
     }
 
@@ -271,6 +279,21 @@ impl Entity3d {
             character: Some(look),
             motions: MotionSet::default(),
             kind: EntityKind::Decor,
+            role: None,
+        }
+    }
+
+    pub fn pickup(position: Vec3) -> Self {
+        Self {
+            id: 0,
+            name: "Supplies".into(),
+            position,
+            size: Vec3::splat(PICKUP_SIZE),
+            color: [0.95, 0.78, 0.25],
+            character: None,
+            motions: MotionSet::default(),
+            kind: EntityKind::Decor,
+            role: Some(Role::Pickup(Pickup::default())),
         }
     }
 

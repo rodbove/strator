@@ -7,6 +7,7 @@ use strator_project::{EntityKind, Scene3d, TILE_STEP, TileMaterial};
 
 use crate::AppState;
 use crate::editor3d::{Workspace3d, pick_point, spawn_scene};
+use crate::game3d::{self, Inventory, Pickup3d};
 use crate::i18n::{t, tf};
 use crate::intro::{PlayChoice, chosen_scene};
 use crate::iso::{self, IsoCamera, IsoView};
@@ -44,6 +45,7 @@ struct Session3d {
     editor_view: IsoView,
     has_player: bool,
     marker: Option<Vec3>,
+    inventory: Inventory,
 }
 
 pub fn plugin(app: &mut App) {
@@ -54,7 +56,7 @@ pub fn plugin(app: &mut App) {
     .add_systems(OnExit(AppState::Play), stop)
     .add_systems(
         Update,
-        (controls, click_to_move, simulate, animate_idle)
+        (controls, click_to_move, simulate, collect, animate_idle)
             .chain()
             .run_if(crate::options::running)
             .run_if(in_state(AppState::Play))
@@ -132,6 +134,14 @@ fn start(
         |commands, spawned, entity| {
             commands.entity(spawned).insert(PlayEntity);
             let Some(entity) = entity else { return };
+            if let Some(pickup) = entity.role.as_ref().and_then(|r| r.pickup()) {
+                commands.entity(spawned).insert(Pickup3d {
+                    item: pickup.item.trim().to_string(),
+                    amount: pickup.amount,
+                    base: entity.position,
+                    size: entity.size,
+                });
+            }
             match entity.kind {
                 EntityKind::Player(settings) => {
                     has_player = true;
@@ -184,6 +194,7 @@ fn start(
         editor_view,
         has_player,
         marker: None,
+        inventory: Inventory::new(&scene.items()),
     });
 }
 
@@ -428,6 +439,25 @@ fn simulate(
     }
 }
 
+fn collect(
+    mut commands: Commands,
+    time: Res<Time>,
+    mut session: ResMut<Session3d>,
+    players: Query<&Player3d>,
+    mut pickups: Query<(Entity, &Pickup3d, &mut Transform)>,
+) {
+    let mut spinning = pickups.transmute_lens::<(&Pickup3d, &mut Transform)>();
+    game3d::spin_pickups(&time, &mut spinning.query());
+    for player in &players {
+        for (entity, pickup, _) in &pickups {
+            if game3d::touches(&player.body.aabb, pickup) {
+                session.inventory.add(&pickup.item, pickup.amount);
+                commands.entity(entity).despawn();
+            }
+        }
+    }
+}
+
 fn animate_idle(
     time: Res<Time>,
     workspace: Res<Workspace3d>,
@@ -445,6 +475,7 @@ fn play_ui(
     mut area: ResMut<UiArea>,
     session: Res<Session3d>,
     workspace: Res<Workspace3d>,
+    game: Option<Res<crate::options::GameRun>>,
     mut next: ResMut<NextState<AppState>>,
 ) -> Result {
     let ctx = contexts.ctx_mut()?;
@@ -483,6 +514,16 @@ fn play_ui(
         });
     });
     let viewport = root.available_rect_before_wrap();
+    let default_style = strator_project::SettingsStyle::default();
+    let style = game.as_ref().map_or(&default_style, |g| &g.settings.style);
+    game3d::paint_hud(
+        ctx,
+        viewport,
+        &game3d::Hud {
+            inventory: &session.inventory,
+            style,
+        },
+    );
     view::finish_ui(&mut area, ctx, Some(viewport));
     area.modal_open = false;
     Ok(())

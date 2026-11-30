@@ -19,6 +19,7 @@
 
 - [The 2D editor](guide/editor-2d.md)
 - [The 3D editor](guide/editor-3d.md)
+- [3D game rules](guide/game-rules-3d.md)
 - [The movement editor](guide/movement-editor.md)
 - [The shared library](guide/shared-library.md)
 - [Startup screens](guide/startup-screens.md)

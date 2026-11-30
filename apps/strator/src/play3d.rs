@@ -7,7 +7,9 @@ use strator_project::{EntityKind, Scene3d, TILE_STEP, TileMaterial};
 
 use crate::AppState;
 use crate::editor3d::{Workspace3d, pick_point, spawn_scene};
-use crate::game3d::{self, Gait, Inventory, Pickup3d, Rival3d};
+use std::collections::BTreeMap;
+
+use crate::game3d::{self, Gait, Inventory, Outcome, Pickup3d, Progress, Rival3d, Target};
 use crate::i18n::{t, tf};
 use crate::intro::{PlayChoice, chosen_scene};
 use crate::iso::{self, IsoCamera, IsoView};
@@ -19,6 +21,7 @@ const FALL_MARGIN: f32 = 20.0;
 const ARRIVE: f32 = 0.12;
 const RUN_FACTOR: f32 = 1.8;
 const LAND_AIR_TIME: f32 = 0.25;
+const KNOCKBACK: f32 = 5.0;
 
 #[derive(Component)]
 struct PlayEntity;
@@ -46,7 +49,14 @@ struct Session3d {
     has_player: bool,
     marker: Option<Vec3>,
     inventory: Inventory,
+    rules: strator_project::GameRules,
+    progress: Progress,
+    targets: BTreeMap<u64, Target>,
+    end_shown: bool,
 }
+
+#[derive(Component)]
+struct Pickup3dHeal(u32);
 
 pub fn plugin(app: &mut App) {
     app.add_systems(
@@ -57,12 +67,10 @@ pub fn plugin(app: &mut App) {
     .add_systems(
         Update,
         (
-            controls,
-            click_to_move,
-            simulate,
-            collect,
-            rivals,
-            animate_idle,
+            (controls, click_to_move, simulate, collect, rivals)
+                .chain()
+                .run_if(playing),
+            (game_rules, animate_idle),
         )
             .chain()
             .run_if(crate::options::running)
@@ -142,12 +150,15 @@ fn start(
             commands.entity(spawned).insert(PlayEntity);
             let Some(entity) = entity else { return };
             if let Some(pickup) = entity.role.as_ref().and_then(|r| r.pickup()) {
-                commands.entity(spawned).insert(Pickup3d {
-                    item: pickup.item.trim().to_string(),
-                    amount: pickup.amount,
-                    base: entity.position,
-                    size: entity.size,
-                });
+                commands.entity(spawned).insert((
+                    Pickup3d {
+                        item: pickup.item.trim().to_string(),
+                        amount: pickup.amount,
+                        base: entity.position,
+                        size: entity.size,
+                    },
+                    Pickup3dHeal(pickup.heal),
+                ));
             }
             if let Some(rival) = entity.role.as_ref().and_then(|r| r.rival())
                 && entity.character.is_some()
@@ -213,6 +224,22 @@ fn start(
         has_player,
         marker: None,
         inventory: Inventory::new(&scene.items()),
+        rules: scene.rules.clone(),
+        progress: Progress::new(&scene.rules),
+        targets: scene
+            .entities
+            .iter()
+            .map(|e| {
+                (
+                    e.id,
+                    Target {
+                        name: e.name.clone(),
+                        area: Aabb::new(e.position, e.size),
+                    },
+                )
+            })
+            .collect(),
+        end_shown: false,
     });
 }
 
@@ -246,18 +273,15 @@ fn controls(
     window: Single<&Window, With<PrimaryWindow>>,
     mut view: ResMut<IsoView>,
     mut drag: ResMut<iso::IsoDrag>,
-    mut session: ResMut<Session3d>,
-    mut players: Query<&mut Player3d>,
+    session: Res<Session3d>,
+    mut commands: Commands,
+    mut next: ResMut<NextState<AppState>>,
 ) {
     iso::camera_controls(
         &keys, &mouse, &scroll, &motion, &area, &window, &mut view, &mut drag, false, true,
     );
     if keys.just_pressed(KeyCode::KeyR) {
-        for mut player in &mut players {
-            player.body = Body::new(player.spawn, player.size);
-            player.route.clear();
-        }
-        session.marker = None;
+        crate::intro::restart(&mut commands, &mut next, &session.scene_name);
     }
 }
 
@@ -462,14 +486,15 @@ fn collect(
     time: Res<Time>,
     mut session: ResMut<Session3d>,
     players: Query<&Player3d>,
-    mut pickups: Query<(Entity, &Pickup3d, &mut Transform)>,
+    mut pickups: Query<(Entity, &Pickup3d, &Pickup3dHeal, &mut Transform)>,
 ) {
     let mut spinning = pickups.transmute_lens::<(&Pickup3d, &mut Transform)>();
     game3d::spin_pickups(&time, &mut spinning.query());
     for player in &players {
-        for (entity, pickup, _) in &pickups {
+        for (entity, pickup, heal, _) in &pickups {
             if game3d::touches(&player.body.aabb, pickup) {
                 session.inventory.add(&pickup.item, pickup.amount);
+                session.progress.heal(heal.0);
                 commands.entity(entity).despawn();
             }
         }
@@ -509,13 +534,77 @@ fn rivals(
             model::apply_pose(rig, &pose, &mut transforms);
         }
         for mut player in &mut players {
-            if rival.touches(&player.body.aabb) {
+            if !rival.touches(&player.body.aabb) {
+                continue;
+            }
+            if !session.progress.has_health() {
                 player.body = Body::new(player.spawn, player.size);
+                player.route.clear();
+                session.marker = None;
+                rival.back_off();
+            } else if session.progress.hit(rival.data.damage) {
+                let away = (player.body.aabb.center - rival.center) * Vec3::new(1.0, 0.0, 1.0);
+                let push = away.normalize_or(Vec3::X) * KNOCKBACK;
+                player.body.velocity = push + Vec3::Y * KNOCKBACK;
+                player.body.grounded = false;
                 player.route.clear();
                 session.marker = None;
                 rival.back_off();
             }
         }
+    }
+}
+
+fn playing(session: Option<Res<Session3d>>) -> bool {
+    session.is_some_and(|s| s.progress.outcome.is_none())
+}
+
+#[allow(clippy::too_many_arguments)]
+fn game_rules(
+    mut commands: Commands,
+    time: Res<Time>,
+    workspace: Res<Workspace3d>,
+    mut session: ResMut<Session3d>,
+    mut next: ResMut<NextState<AppState>>,
+    players: Query<(&Player3d, Entity)>,
+    mut visibility: Query<&mut Visibility>,
+) {
+    let dt = time.delta_secs().min(MAX_DT);
+    let session = &mut *session;
+    let mut reached = Vec::new();
+    for (player, entity) in &players {
+        for (id, target) in &session.targets {
+            if target.reached_by(&player.body.aabb) {
+                reached.push(*id);
+            }
+        }
+        let blink = session.progress.hurt > 0.0 && (session.progress.hurt * 12.0) as i32 % 2 == 0;
+        if let Ok(mut shown) = visibility.get_mut(entity) {
+            *shown = if blink {
+                Visibility::Hidden
+            } else {
+                Visibility::Inherited
+            };
+        }
+    }
+    session.progress.reached.extend(reached);
+    session
+        .progress
+        .tick(&session.rules, &session.inventory, dt);
+    let Some(outcome) = session.progress.outcome else {
+        return;
+    };
+    if session.end_shown || session.progress.ended < game3d::END_DELAY {
+        return;
+    }
+    let screen = match outcome {
+        Outcome::Win => workspace.startup.win.clone(),
+        Outcome::Lose => workspace.startup.lose.clone(),
+    };
+    if let Some(screen) = screen {
+        session.end_shown = true;
+        crate::intro::menu_only(&mut commands, screen);
+        next.set(AppState::Intro);
     }
 }
 
@@ -540,6 +629,7 @@ fn play_ui(
     workspace: Res<Workspace3d>,
     game: Option<Res<crate::options::GameRun>>,
     mut next: ResMut<NextState<AppState>>,
+    mut commands: Commands,
 ) -> Result {
     let ctx = contexts.ctx_mut()?;
     let mut root = view::root_ui(ctx);
@@ -585,8 +675,25 @@ fn play_ui(
         &game3d::Hud {
             inventory: &session.inventory,
             style,
+            rules: &session.rules,
+            progress: &session.progress,
+            targets: &session.targets,
         },
     );
+    let has_screen = |outcome: Outcome| match outcome {
+        Outcome::Win => workspace.startup.win.is_some(),
+        Outcome::Lose => workspace.startup.lose.is_some(),
+    };
+    if let Some(outcome) = session.progress.outcome
+        && session.progress.ended >= game3d::END_DELAY
+        && !has_screen(outcome)
+    {
+        match game3d::end_panel(ctx, viewport, outcome, style) {
+            Some(true) => crate::intro::restart(&mut commands, &mut next, &session.scene_name),
+            Some(false) => next.set(AppState::Editor),
+            None => {}
+        }
+    }
     view::finish_ui(&mut area, ctx, Some(viewport));
     area.modal_open = false;
     Ok(())

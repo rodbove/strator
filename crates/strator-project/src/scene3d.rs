@@ -3,7 +3,7 @@ use serde::{Deserialize, Serialize};
 use strator_library::character::CharacterLook;
 use strator_library::motion::MotionSet;
 
-use crate::{EntityKind, PICKUP_SIZE, Pickup, PlayerSettings, Rival, Role};
+use crate::{EntityKind, GameRules, PICKUP_SIZE, Pickup, PlayerSettings, Rival, Role};
 
 pub const TILE_STEP: f32 = 0.5;
 pub const TILE_BASE: f32 = -0.5;
@@ -117,6 +117,8 @@ pub struct Scene3d {
     pub movement: Movement,
     pub tiles: Vec<Tile>,
     pub entities: Vec<Entity3d>,
+    #[serde(default, skip_serializing_if = "GameRules::is_default")]
+    pub rules: GameRules,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -143,6 +145,7 @@ impl Default for Scene3d {
             movement: Movement::Both,
             tiles: Vec::new(),
             entities: Vec::new(),
+            rules: GameRules::default(),
         }
     }
 }
@@ -226,6 +229,7 @@ impl Scene3d {
 
     pub fn remove(&mut self, id: u64) -> Option<Entity3d> {
         let index = self.entities.iter().position(|e| e.id == id)?;
+        self.rules.forget_entity(id);
         Some(self.entities.remove(index))
     }
 

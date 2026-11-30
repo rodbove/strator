@@ -48,6 +48,7 @@ pub struct Rival {
     pub chase: bool,
     pub sight: f32,
     pub chase_speed: f32,
+    pub damage: u32,
 }
 
 impl Default for Rival {
@@ -60,6 +61,7 @@ impl Default for Rival {
             chase: true,
             sight: 4.0,
             chase_speed: 3.2,
+            damage: 1,
         }
     }
 }
@@ -69,6 +71,7 @@ impl Default for Rival {
 pub struct Pickup {
     pub item: String,
     pub amount: u32,
+    pub heal: u32,
 }
 
 impl Default for Pickup {
@@ -76,7 +79,35 @@ impl Default for Pickup {
         Self {
             item: "Supplies".into(),
             amount: 1,
+            heal: 0,
         }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "goal", rename_all = "snake_case")]
+pub enum Goal {
+    Collect { item: String, count: u32 },
+    Reach { target: u64 },
+    Survive { seconds: f32 },
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct GameRules {
+    pub health: u32,
+    pub time_limit: f32,
+    pub goals: Vec<Goal>,
+}
+
+impl GameRules {
+    pub fn is_default(&self) -> bool {
+        *self == GameRules::default()
+    }
+
+    pub fn forget_entity(&mut self, id: u64) {
+        self.goals
+            .retain(|goal| !matches!(goal, Goal::Reach { target } if *target == id));
     }
 }
 
@@ -103,10 +134,11 @@ mod tests {
             Role::Pickup(Pickup {
                 item: "Rope ".into(),
                 amount: 2,
+                heal: 0,
             }),
             Role::Pickup(Pickup {
                 item: " ".into(),
-                amount: 1,
+                ..Pickup::default()
             }),
             Role::Pickup(Pickup::default()),
         ];
@@ -122,13 +154,34 @@ mod tests {
     }
 
     #[test]
+    fn forgets_reach_goals_of_a_deleted_entity() {
+        let mut rules = GameRules {
+            goals: vec![
+                Goal::Reach { target: 4 },
+                Goal::Collect {
+                    item: "Rope".into(),
+                    count: 2,
+                },
+                Goal::Reach { target: 5 },
+            ],
+            ..GameRules::default()
+        };
+        rules.forget_entity(4);
+        assert_eq!(rules.goals.len(), 2);
+        assert!(!rules.is_default());
+        let goal: Goal = serde_json::from_str(r#"{"goal": "survive", "seconds": 60}"#).unwrap();
+        assert_eq!(goal, Goal::Survive { seconds: 60.0 });
+    }
+
+    #[test]
     fn reads_a_role_with_defaults() {
         let role: Role = serde_json::from_str(r#"{"role": "pickup", "item": "Food"}"#).unwrap();
         assert_eq!(
             role,
             Role::Pickup(Pickup {
                 item: "Food".into(),
-                amount: 1
+                amount: 1,
+                heal: 0,
             })
         );
     }

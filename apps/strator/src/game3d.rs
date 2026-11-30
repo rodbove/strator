@@ -1,13 +1,13 @@
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use bevy::prelude::*;
 use bevy_egui::egui;
 use strator_library::motion::MotionSet;
 use strator_physics3d::{Aabb, Grid, find_path};
-use strator_project::{Rival, RivalMove, SettingsStyle, TILE_STEP};
+use strator_project::{GameRules, Goal, Rival, RivalMove, SettingsStyle, TILE_STEP};
 
 use crate::draw;
-use crate::i18n::t;
+use crate::i18n::{t, tf};
 
 const SPIN_SPEED: f32 = 1.6;
 const BOB_HEIGHT: f32 = 0.08;
@@ -40,6 +40,10 @@ impl Inventory {
             return;
         }
         *self.counts.entry(item.to_string()).or_insert(0) += amount;
+    }
+
+    pub fn count(&self, item: &str) -> u32 {
+        self.counts.get(item.trim()).copied().unwrap_or(0)
     }
 
     pub fn iter(&self) -> impl Iterator<Item = (&String, &u32)> {
@@ -283,68 +287,355 @@ impl Rival3d {
     }
 }
 
+pub const HURT_TIME: f32 = 1.5;
+pub const END_DELAY: f32 = 1.2;
+const REACH_MARGIN: f32 = 0.3;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Outcome {
+    Win,
+    Lose,
+}
+
+#[derive(Debug, Clone)]
+pub struct Target {
+    pub name: String,
+    pub area: Aabb,
+}
+
+impl Target {
+    pub fn reached_by(&self, player: &Aabb) -> bool {
+        let grown = Aabb {
+            center: self.area.center,
+            half: self.area.half + Vec3::splat(REACH_MARGIN),
+        };
+        grown.overlaps(player)
+    }
+}
+
+#[derive(Debug, Clone, Default)]
+pub struct Progress {
+    pub health: u32,
+    pub max_health: u32,
+    pub elapsed: f32,
+    pub reached: BTreeSet<u64>,
+    pub hurt: f32,
+    pub outcome: Option<Outcome>,
+    pub ended: f32,
+}
+
+impl Progress {
+    pub fn new(rules: &GameRules) -> Self {
+        Self {
+            health: rules.health,
+            max_health: rules.health,
+            ..Self::default()
+        }
+    }
+
+    pub fn has_health(&self) -> bool {
+        self.max_health > 0
+    }
+
+    pub fn hit(&mut self, damage: u32) -> bool {
+        if self.hurt > 0.0 || self.outcome.is_some() {
+            return false;
+        }
+        self.health = self.health.saturating_sub(damage);
+        self.hurt = HURT_TIME;
+        true
+    }
+
+    pub fn heal(&mut self, amount: u32) {
+        self.health = (self.health + amount).min(self.max_health);
+    }
+
+    pub fn goal_done(&self, goal: &Goal, inventory: &Inventory) -> bool {
+        match goal {
+            Goal::Collect { item, count } => inventory.count(item) >= *count,
+            Goal::Reach { target } => self.reached.contains(target),
+            Goal::Survive { seconds } => self.elapsed >= *seconds,
+        }
+    }
+
+    pub fn time_left(&self, rules: &GameRules) -> Option<f32> {
+        (rules.time_limit > 0.0).then(|| (rules.time_limit - self.elapsed).max(0.0))
+    }
+
+    pub fn tick(&mut self, rules: &GameRules, inventory: &Inventory, dt: f32) {
+        if self.outcome.is_some() {
+            self.ended += dt;
+            return;
+        }
+        self.elapsed += dt;
+        self.hurt = (self.hurt - dt).max(0.0);
+        let won =
+            !rules.goals.is_empty() && rules.goals.iter().all(|g| self.goal_done(g, inventory));
+        self.outcome = if self.has_health() && self.health == 0 {
+            Some(Outcome::Lose)
+        } else if won {
+            Some(Outcome::Win)
+        } else if self.time_left(rules) == Some(0.0) {
+            Some(Outcome::Lose)
+        } else {
+            None
+        };
+    }
+}
+
+pub fn clock(seconds: f32) -> String {
+    let total = seconds.ceil().max(0.0) as u32;
+    format!("{}:{:02}", total / 60, total % 60)
+}
+
 pub struct Hud<'a> {
     pub inventory: &'a Inventory,
     pub style: &'a SettingsStyle,
+    pub rules: &'a GameRules,
+    pub progress: &'a Progress,
+    pub targets: &'a BTreeMap<u64, Target>,
+}
+
+enum Line {
+    Title(String),
+    Hearts,
+    Pair(String, String),
+    Goal(String, bool),
+}
+
+fn goal_text(goal: &Goal, hud: &Hud) -> String {
+    match goal {
+        Goal::Collect { item, count } => tf(
+            "goal_collect",
+            &[
+                ("item", item),
+                ("have", &hud.inventory.count(item).min(*count)),
+                ("count", count),
+            ],
+        ),
+        Goal::Reach { target } => {
+            let name = hud.targets.get(target).map_or("?", |t| t.name.as_str());
+            tf("goal_reach", &[("name", &name)])
+        }
+        Goal::Survive { seconds } => {
+            let shown = hud.progress.elapsed.min(*seconds);
+            tf(
+                "goal_survive",
+                &[("time", &clock(shown)), ("total", &clock(*seconds))],
+            )
+        }
+    }
+}
+
+pub fn heart(painter: &egui::Painter, center: egui::Pos2, size: f32, color: egui::Color32) {
+    let mut mesh = egui::Mesh::default();
+    mesh.colored_vertex(center + egui::vec2(0.0, size * 0.1), color);
+    let steps = 32;
+    for i in 0..steps {
+        let a = std::f32::consts::TAU * i as f32 / steps as f32;
+        let x = 16.0 * a.sin().powi(3);
+        let y = 13.0 * a.cos() - 5.0 * (2.0 * a).cos() - 2.0 * (3.0 * a).cos() - (4.0 * a).cos();
+        mesh.colored_vertex(center + egui::vec2(x, -y) * (size / 34.0), color);
+    }
+    for i in 0..steps as u32 {
+        mesh.add_triangle(0, 1 + i, 1 + (i + 1) % steps as u32);
+    }
+    painter.add(egui::Shape::mesh(mesh));
 }
 
 pub fn paint_hud(ctx: &egui::Context, viewport: egui::Rect, hud: &Hud) {
-    let mut lines: Vec<(String, String)> = Vec::new();
-    for (item, count) in hud.inventory.iter() {
-        lines.push((item.clone(), count.to_string()));
+    let mut lines = Vec::new();
+    if hud.progress.has_health() {
+        lines.push(Line::Hearts);
+    }
+    if let Some(left) = hud.progress.time_left(hud.rules) {
+        lines.push(Line::Pair(t("hud_time"), clock(left)));
+    }
+    if !hud.rules.goals.is_empty() {
+        lines.push(Line::Title(t("hud_goals")));
+        for goal in &hud.rules.goals {
+            let done = hud.progress.goal_done(goal, hud.inventory);
+            lines.push(Line::Goal(goal_text(goal, hud), done));
+        }
+    }
+    if hud.inventory.iter().next().is_some() {
+        lines.push(Line::Title(t("hud_items")));
+        for (item, count) in hud.inventory.iter() {
+            lines.push(Line::Pair(item.clone(), count.to_string()));
+        }
     }
     if lines.is_empty() {
         return;
     }
     let style = hud.style;
+    let text = draw::rgb(style.text);
+    let accent = draw::rgb(style.accent);
     let layer = egui::LayerId::new(egui::Order::Middle, egui::Id::new("game_hud"));
     let painter = ctx.layer_painter(layer).with_clip_rect(viewport);
     let font = egui::FontId::proportional(16.0);
+    let small = egui::FontId::proportional(12.0);
     let pad = 10.0;
     let row = 22.0;
-    let galleys: Vec<_> = lines
+    let heart_size = 18.0;
+    let measure = |line: &Line| -> f32 {
+        let width = |s: &str, f: &egui::FontId| {
+            painter
+                .layout_no_wrap(s.to_string(), f.clone(), text)
+                .size()
+                .x
+        };
+        match line {
+            Line::Title(title) => width(title, &small),
+            Line::Hearts => hud.progress.max_health as f32 * (heart_size + 4.0),
+            Line::Pair(a, b) => width(a, &font) + width(b, &font) + 24.0,
+            Line::Goal(goal, _) => width(goal, &font) + 22.0,
+        }
+    };
+    let width = lines.iter().map(measure).fold(140.0, f32::max) + pad * 2.0;
+    let height: f32 = lines
         .iter()
-        .map(|(label, value)| {
-            (
-                painter.layout_no_wrap(label.clone(), font.clone(), draw::rgb(style.text)),
-                painter.layout_no_wrap(value.clone(), font.clone(), draw::rgb(style.accent)),
-            )
+        .map(|l| {
+            if matches!(l, Line::Title(_)) {
+                20.0
+            } else {
+                row
+            }
         })
-        .collect();
-    let label_width = galleys.iter().map(|(l, _)| l.size().x).fold(0.0, f32::max);
-    let value_width = galleys.iter().map(|(_, v)| v.size().x).fold(0.0, f32::max);
-    let title = painter.layout_no_wrap(
-        t("hud_items"),
-        egui::FontId::proportional(13.0),
-        draw::rgb(style.text).gamma_multiply(0.7),
-    );
-    let width = (label_width + value_width + 24.0).max(title.size().x) + pad * 2.0;
-    let height = title.size().y + 4.0 + row * galleys.len() as f32 + pad * 2.0;
+        .sum::<f32>()
+        + pad * 2.0;
     let rect = egui::Rect::from_min_size(
         viewport.min + egui::vec2(12.0, 12.0),
         egui::vec2(width, height),
     );
     painter.rect_filled(rect, 8.0, draw::rgba(style.panel, 0.85));
+    let left = rect.left() + pad;
+    let right = rect.right() - pad;
     let mut y = rect.top() + pad;
-    painter.galley(
-        egui::pos2(rect.left() + pad, y),
-        title,
-        egui::Color32::WHITE,
-    );
-    y += 18.0;
-    for (label, value) in galleys {
-        painter.galley(
-            egui::pos2(rect.left() + pad, y),
-            label,
-            egui::Color32::WHITE,
-        );
-        painter.galley(
-            egui::pos2(rect.right() - pad - value.size().x, y),
-            value,
-            egui::Color32::WHITE,
-        );
+    for line in &lines {
+        match line {
+            Line::Title(title) => {
+                painter.text(
+                    egui::pos2(left, y + 4.0),
+                    egui::Align2::LEFT_TOP,
+                    title,
+                    small.clone(),
+                    text.gamma_multiply(0.7),
+                );
+                y += 20.0;
+                continue;
+            }
+            Line::Hearts => {
+                let hurt = hud.progress.hurt > 0.0;
+                for i in 0..hud.progress.max_health {
+                    let center = egui::pos2(
+                        left + heart_size * 0.5 + i as f32 * (heart_size + 4.0),
+                        y + row * 0.5,
+                    );
+                    let full = i < hud.progress.health;
+                    let color = if full {
+                        egui::Color32::from_rgb(230, 70, 80)
+                    } else {
+                        text.gamma_multiply(0.25)
+                    };
+                    let size = if hurt && i == hud.progress.health {
+                        heart_size * 1.2
+                    } else {
+                        heart_size
+                    };
+                    heart(&painter, center, size, color);
+                }
+            }
+            Line::Pair(a, b) => {
+                painter.text(
+                    egui::pos2(left, y + row * 0.5),
+                    egui::Align2::LEFT_CENTER,
+                    a,
+                    font.clone(),
+                    text,
+                );
+                painter.text(
+                    egui::pos2(right, y + row * 0.5),
+                    egui::Align2::RIGHT_CENTER,
+                    b,
+                    font.clone(),
+                    text,
+                );
+            }
+            Line::Goal(goal, done) => {
+                let mark = egui::Rect::from_center_size(
+                    egui::pos2(left + 6.0, y + row * 0.5),
+                    egui::vec2(12.0, 12.0),
+                );
+                if *done {
+                    painter.rect_filled(mark, 3.0, accent);
+                } else {
+                    painter.rect_stroke(
+                        mark,
+                        3.0,
+                        egui::Stroke::new(1.5, text.gamma_multiply(0.6)),
+                        egui::StrokeKind::Inside,
+                    );
+                }
+                let color = if *done {
+                    text.gamma_multiply(0.6)
+                } else {
+                    text
+                };
+                painter.text(
+                    egui::pos2(left + 20.0, y + row * 0.5),
+                    egui::Align2::LEFT_CENTER,
+                    goal,
+                    font.clone(),
+                    color,
+                );
+            }
+        }
         y += row;
     }
+}
+
+pub fn end_panel(
+    ctx: &egui::Context,
+    viewport: egui::Rect,
+    outcome: Outcome,
+    style: &SettingsStyle,
+) -> Option<bool> {
+    let mut choice = None;
+    let layer = egui::LayerId::new(egui::Order::Foreground, egui::Id::new("game_end"));
+    let painter = ctx.layer_painter(layer).with_clip_rect(viewport);
+    painter.rect_filled(viewport, 0.0, egui::Color32::from_black_alpha(140));
+    egui::Area::new(egui::Id::new("game_end_panel"))
+        .order(egui::Order::Foreground)
+        .anchor(egui::Align2::CENTER_CENTER, egui::vec2(0.0, 0.0))
+        .show(ctx, |ui| {
+            egui::Frame::new()
+                .fill(draw::rgb(style.panel))
+                .corner_radius(12.0)
+                .inner_margin(24.0)
+                .show(ui, |ui| {
+                    ui.vertical_centered(|ui| {
+                        let title = match outcome {
+                            Outcome::Win => t("you_win"),
+                            Outcome::Lose => t("you_lose"),
+                        };
+                        ui.label(
+                            egui::RichText::new(title)
+                                .size(32.0)
+                                .color(draw::rgb(style.text)),
+                        );
+                        ui.add_space(12.0);
+                        ui.horizontal(|ui| {
+                            if ui.button(t("play_again")).clicked() {
+                                choice = Some(true);
+                            }
+                            if ui.button(t("game_stop_test")).clicked() {
+                                choice = Some(false);
+                            }
+                        });
+                    });
+                });
+        });
+    choice
 }
 
 #[cfg(test)]
@@ -449,6 +740,76 @@ mod tests {
         let above = Aabb::new(Vec3::new(0.5, 3.5, 0.5), Vec3::new(0.5, 1.8, 0.5));
         assert!(r.touches(&near));
         assert!(!r.touches(&above));
+    }
+
+    fn rules(goals: Vec<Goal>) -> GameRules {
+        GameRules {
+            health: 3,
+            time_limit: 0.0,
+            goals,
+        }
+    }
+
+    #[test]
+    fn loses_all_health() {
+        let rules = rules(vec![Goal::Survive { seconds: 100.0 }]);
+        let mut progress = Progress::new(&rules);
+        let inventory = Inventory::default();
+        assert!(progress.hit(2));
+        assert!(!progress.hit(2));
+        progress.tick(&rules, &inventory, HURT_TIME);
+        progress.heal(5);
+        assert_eq!(progress.health, 3);
+        assert!(progress.hit(3));
+        progress.tick(&rules, &inventory, 0.1);
+        assert_eq!(progress.outcome, Some(Outcome::Lose));
+    }
+
+    #[test]
+    fn wins_when_all_goals_are_done() {
+        let rules = rules(vec![
+            Goal::Collect {
+                item: "Rope".into(),
+                count: 2,
+            },
+            Goal::Reach { target: 7 },
+        ]);
+        let mut progress = Progress::new(&rules);
+        let mut inventory = Inventory::default();
+        inventory.add("Rope", 2);
+        progress.tick(&rules, &inventory, 0.1);
+        assert_eq!(progress.outcome, None);
+        progress.reached.insert(7);
+        progress.tick(&rules, &inventory, 0.1);
+        assert_eq!(progress.outcome, Some(Outcome::Win));
+        progress.tick(&rules, &inventory, 0.5);
+        assert_eq!(progress.ended, 0.5);
+    }
+
+    #[test]
+    fn loses_when_time_runs_out() {
+        let mut rules = rules(vec![Goal::Reach { target: 1 }]);
+        rules.time_limit = 2.0;
+        let mut progress = Progress::new(&rules);
+        let inventory = Inventory::default();
+        progress.tick(&rules, &inventory, 1.5);
+        assert_eq!(progress.time_left(&rules), Some(0.5));
+        progress.tick(&rules, &inventory, 1.0);
+        assert_eq!(progress.outcome, Some(Outcome::Lose));
+        assert_eq!(clock(83.2), "1:24");
+    }
+
+    #[test]
+    fn surviving_wins_and_no_goals_never_win() {
+        let survive = rules(vec![Goal::Survive { seconds: 1.0 }]);
+        let mut progress = Progress::new(&survive);
+        progress.tick(&survive, &Inventory::default(), 1.0);
+        assert_eq!(progress.outcome, Some(Outcome::Win));
+        let empty = GameRules::default();
+        let mut free = Progress::new(&empty);
+        free.tick(&empty, &Inventory::default(), 999.0);
+        assert_eq!(free.outcome, None);
+        assert!(!free.has_health());
     }
 
     #[test]

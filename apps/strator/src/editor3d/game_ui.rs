@@ -1,5 +1,5 @@
 use bevy_egui::egui;
-use strator_project::{Entity3d, RivalMove, Role};
+use strator_project::{Entity3d, EntityKind, Goal, RivalMove, Role, Scene3d};
 
 use crate::i18n::t;
 
@@ -8,6 +8,131 @@ pub fn kind_label(entity: &Entity3d) -> String {
         Some(Role::Pickup(_)) => t("pickup"),
         Some(Role::Rival(_)) => t("rival"),
         None => crate::i18n::kind(&entity.kind),
+    }
+}
+
+fn goal_kind(goal: &Goal) -> usize {
+    match goal {
+        Goal::Collect { .. } => 0,
+        Goal::Reach { .. } => 1,
+        Goal::Survive { .. } => 2,
+    }
+}
+
+pub fn rules_section(ui: &mut egui::Ui, scene: &mut Scene3d) {
+    let items = scene.items();
+    let targets: Vec<(u64, String)> = scene
+        .entities
+        .iter()
+        .filter(|e| !matches!(e.kind, EntityKind::Player(_)))
+        .map(|e| (e.id, e.name.clone()))
+        .collect();
+    let rules = &mut scene.rules;
+    egui::CollapsingHeader::new(t("game_rules"))
+        .default_open(true)
+        .show(ui, |ui| {
+            egui::Grid::new("game_rules")
+                .num_columns(2)
+                .spacing([10.0, 6.0])
+                .show(ui, |ui| {
+                    ui.label(t("health")).on_hover_text(t("health_hint"));
+                    ui.add(egui::DragValue::new(&mut rules.health).range(0..=20));
+                    ui.end_row();
+                    ui.label(t("time_limit"))
+                        .on_hover_text(t("time_limit_hint"));
+                    ui.add(
+                        egui::DragValue::new(&mut rules.time_limit)
+                            .range(0.0..=3600.0)
+                            .speed(1.0)
+                            .suffix(" s"),
+                    );
+                    ui.end_row();
+                });
+            ui.label(t("goals")).on_hover_text(t("goals_hint"));
+            let mut removed = None;
+            for (index, goal) in rules.goals.iter_mut().enumerate() {
+                ui.horizontal(|ui| {
+                    let kinds = [
+                        t("goal_kind_collect"),
+                        t("goal_kind_reach"),
+                        t("goal_kind_survive"),
+                    ];
+                    let mut kind = goal_kind(goal);
+                    egui::ComboBox::from_id_salt(("goal_kind", index))
+                        .width(90.0)
+                        .selected_text(kinds[kind].clone())
+                        .show_ui(ui, |ui| {
+                            for (k, label) in kinds.iter().enumerate() {
+                                ui.selectable_value(&mut kind, k, label);
+                            }
+                        });
+                    if kind != goal_kind(goal) {
+                        *goal = new_goal(kind, &items, &targets);
+                    }
+                    match goal {
+                        Goal::Collect { item, count } => {
+                            ui.add(egui::DragValue::new(count).range(1..=999));
+                            ui.add(egui::TextEdit::singleline(item).desired_width(90.0));
+                            if !items.is_empty() {
+                                ui.menu_button("▼", |ui| {
+                                    for name in &items {
+                                        if ui.button(name).clicked() {
+                                            *item = name.clone();
+                                            ui.close();
+                                        }
+                                    }
+                                });
+                            }
+                        }
+                        Goal::Reach { target } => {
+                            let shown = targets
+                                .iter()
+                                .find(|(id, _)| id == target)
+                                .map_or_else(|| "?".to_string(), |(_, name)| name.clone());
+                            egui::ComboBox::from_id_salt(("goal_target", index))
+                                .selected_text(shown)
+                                .show_ui(ui, |ui| {
+                                    for (id, name) in &targets {
+                                        ui.selectable_value(target, *id, format!("{name} #{id}"));
+                                    }
+                                });
+                        }
+                        Goal::Survive { seconds } => {
+                            ui.add(
+                                egui::DragValue::new(seconds)
+                                    .range(1.0..=3600.0)
+                                    .speed(1.0)
+                                    .suffix(" s"),
+                            );
+                        }
+                    }
+                    if ui.small_button("x").clicked() {
+                        removed = Some(index);
+                    }
+                });
+            }
+            if let Some(index) = removed {
+                rules.goals.remove(index);
+            }
+            if ui.button(t("add_goal")).clicked() {
+                rules.goals.push(new_goal(0, &items, &targets));
+            }
+            if rules.goals.is_empty() {
+                ui.weak(t("no_goals"));
+            }
+        });
+}
+
+fn new_goal(kind: usize, items: &[String], targets: &[(u64, String)]) -> Goal {
+    match kind {
+        0 => Goal::Collect {
+            item: items.first().cloned().unwrap_or_else(|| "Supplies".into()),
+            count: 1,
+        },
+        1 => Goal::Reach {
+            target: targets.first().map_or(0, |(id, _)| *id),
+        },
+        _ => Goal::Survive { seconds: 60.0 },
     }
 }
 
@@ -49,6 +174,9 @@ pub fn role_rows(
             ui.end_row();
             ui.label(t("amount"));
             ui.add(egui::DragValue::new(&mut pickup.amount).range(1..=999));
+            ui.end_row();
+            ui.label(t("heal")).on_hover_text(t("heal_hint"));
+            ui.add(egui::DragValue::new(&mut pickup.heal).range(0..=99));
             ui.end_row();
         }
         Role::Rival(rival) => {
@@ -111,6 +239,9 @@ pub fn role_rows(
                 });
                 ui.end_row();
             }
+            ui.label(t("damage")).on_hover_text(t("damage_hint"));
+            ui.add(egui::DragValue::new(&mut rival.damage).range(0..=99));
+            ui.end_row();
             ui.label(t("chase_player"));
             ui.checkbox(&mut rival.chase, "");
             ui.end_row();

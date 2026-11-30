@@ -144,6 +144,51 @@ pub fn view<S: SceneDoc>(
                 }
             }
         }
+        for (target, slot, label, hint) in [
+            (
+                ScreenRef::Win,
+                ws.startup.win.is_some(),
+                t("win_screen"),
+                t("win_screen_hint"),
+            ),
+            (
+                ScreenRef::Lose,
+                ws.startup.lose.is_some(),
+                t("lose_screen"),
+                t("lose_screen_hint"),
+            ),
+        ] {
+            if slot {
+                if ui.selectable_label(edit.screen == target, &label).clicked() {
+                    edit.screen = target;
+                    edit.item = None;
+                }
+            } else if ui
+                .small_button(format!("+ {label}"))
+                .on_hover_text(hint)
+                .clicked()
+            {
+                let title = if target == ScreenRef::Win {
+                    t("you_win")
+                } else {
+                    t("you_lose")
+                };
+                let screen = Screen::end(
+                    &label,
+                    &title,
+                    &t("play_again"),
+                    &t("main_menu"),
+                    &t("quit"),
+                );
+                if target == ScreenRef::Win {
+                    ws.startup.win = Some(screen);
+                } else {
+                    ws.startup.lose = Some(screen);
+                }
+                edit.screen = target;
+                edit.item = None;
+            }
+        }
         if ui
             .selectable_label(edit.screen == ScreenRef::Settings, t("settings_screen"))
             .on_hover_text(t("settings_screen_hint"))
@@ -214,7 +259,7 @@ pub fn view<S: SceneDoc>(
                 }
             }
         });
-        if edit.screen == ScreenRef::Menu && ui.button(t("add_button")).clicked() {
+        if edit.screen.has_buttons() && ui.button(t("add_button")).clicked() {
             edit.item = Some(screen.add(
                 [480.0, 600.0, 320.0, 72.0],
                 ItemKind::button(&t("start"), ButtonAction::Start),
@@ -223,7 +268,9 @@ pub fn view<S: SceneDoc>(
     });
     if let Some(screen) = ws.screen(edit.screen) {
         let length = match edit.screen {
-            ScreenRef::Menu => screen.animation_length().max(1.0),
+            ScreenRef::Menu | ScreenRef::Win | ScreenRef::Lose => {
+                screen.animation_length().max(1.0)
+            }
             _ => screen.duration.max(0.1),
         };
         preview_bar(ui, &mut edit, length);
@@ -582,7 +629,7 @@ pub fn inspector<S: SceneDoc>(ui: &mut egui::Ui, ws: &mut Workspace<S>) {
             ui.label(t("background"));
             ui.color_edit_button_srgb(&mut screen.background);
             ui.end_row();
-            if edit.screen != ScreenRef::Menu {
+            if !edit.screen.has_buttons() {
                 ui.label(t("duration"));
                 ui.add(
                     egui::DragValue::new(&mut screen.duration)
@@ -602,7 +649,7 @@ pub fn inspector<S: SceneDoc>(ui: &mut egui::Ui, ws: &mut Workspace<S>) {
                     .suffix(" s"),
             );
             ui.end_row();
-            if edit.screen != ScreenRef::Menu {
+            if !edit.screen.has_buttons() {
                 ui.label(t("skip"));
                 skip_editor(ui, &mut screen.skip, screen.duration);
                 ui.end_row();
@@ -700,6 +747,8 @@ pub fn inspector<S: SceneDoc>(ui: &mut egui::Ui, ws: &mut Workspace<S>) {
                     ws.startup.splashes.remove(index);
                 }
                 ScreenRef::Menu => ws.startup.menu = None,
+                ScreenRef::Win => ws.startup.win = None,
+                ScreenRef::Lose => ws.startup.lose = None,
                 ScreenRef::Strator | ScreenRef::Settings => {}
             }
             edit.item = None;
@@ -883,6 +932,7 @@ fn action_editor(ui: &mut egui::Ui, action: &mut ButtonAction, scenes: &[String]
         ButtonAction::Start => t("action_start"),
         ButtonAction::Scene(name) => crate::i18n::tf("action_scene", &[("scene", name)]),
         ButtonAction::Settings => t("action_settings"),
+        ButtonAction::Menu => t("action_menu"),
         ButtonAction::Quit => t("action_quit"),
     };
     egui::ComboBox::from_id_salt("startup_action")
@@ -900,6 +950,8 @@ fn action_editor(ui: &mut egui::Ui, action: &mut ButtonAction, scenes: &[String]
                 ButtonAction::Settings,
                 label(&ButtonAction::Settings),
             );
+            ui.selectable_value(action, ButtonAction::Menu, label(&ButtonAction::Menu))
+                .on_hover_text(t("action_menu_hint"));
             ui.selectable_value(action, ButtonAction::Quit, label(&ButtonAction::Quit))
                 .on_hover_text(t("action_quit_hint"));
         });

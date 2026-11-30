@@ -32,7 +32,8 @@ The panel uses the colors of the game settings style. See [Game settings](game-s
 
 A rival is a character that moves on its own.
 A rival can chase the player.
-When a rival touches the player, the player goes back to the start point.
+When a rival touches the player, the player loses hearts (see [Health](#health)).
+When health is off, the player goes back to the start point.
 The rival then waits for 2 seconds before it can chase again.
 
 To add a rival:
@@ -50,6 +51,7 @@ To add a rival:
 | Chase the player | The rival runs to the player when it sees the player. |
 | Sight | The distance in tiles at which the rival sees the player. |
 | Chase speed | The run speed when the rival chases the player. |
+| Damage | How many hearts the player loses when the rival touches the player. |
 
 A rival stops the chase when the player is far away, or when the rival cannot find a path to the player.
 Rivals do not walk on water.
@@ -69,3 +71,66 @@ When you select a rival, the scene shows its areas:
 - The blue line shows the patrol points.
 
 ![A selected rival with its sight and wander area](../images/rival-editor.png)
+
+## Game rules
+
+Each scene has its own game rules.
+To see the game rules, click an empty area of the scene.
+The rules show in the right panel, below the scene settings.
+
+![The game rules of a scene](../images/game-rules.png)
+
+### Health
+
+**Health** is the number of hearts of the player.
+Set **Health** to 0 to turn health off.
+
+- When a rival touches the player, the player loses hearts and is pushed back.
+- For a short time after a hit, the player blinks and rivals cannot hurt the player.
+- A pickup with **Heal** above 0 gives hearts back. The player cannot have more hearts than **Health**.
+- When the player has no hearts, the player loses.
+
+### Time limit
+
+**Time limit** is a number of seconds.
+When the time ends, the player loses.
+Set **Time limit** to 0 to turn the time limit off.
+
+### Goals
+
+The player wins when all goals are done.
+A scene with no goals has no win.
+
+1. Click **Add goal**.
+2. Select the goal type.
+3. Set the goal values.
+
+| Goal | Done when |
+| --- | --- |
+| Collect | The player has the number of items. |
+| Reach | The player touches the selected entity. |
+| Survive | The player stays alive for the number of seconds. |
+
+When you delete an entity, Strator removes the **Reach** goals for that entity.
+
+### The game panel
+
+During play, the game panel shows the hearts, the time left, the goals and the items.
+A box with a fill shows a goal that is done.
+
+![The game panel during play](../images/game-hud.png)
+
+### Win and lose screens
+
+When the player wins or loses, the game shows an end screen.
+To make your own end screens:
+
+1. Click **Startup screens**.
+2. Click **+ Win** or **+ Lose**.
+3. Edit the screen like a menu screen.
+
+The new screen has three buttons: **Play again**, **Main menu** and **Quit**.
+A button with the **Go to the menu** action shows the menu screen.
+
+When the project has no end screen, the game shows a small panel with **Play again** and **Stop play test**.
+Press **R** during play to start the scene again.

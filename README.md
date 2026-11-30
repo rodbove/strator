@@ -27,6 +27,13 @@ You make levels in an editor, and then you play them in the same window.
 - Low-poly characters with a skeleton of 11 body parts.
 - Keyboard movement and click-to-walk movement with path finding.
 
+### 3D game rules
+
+- Pickups that add items to the player inventory, or give hearts back.
+- Rivals that stand, wander, patrol or chase the player.
+- Health, a time limit and goals: collect items, reach a place or survive.
+- Win and lose screens, or a built-in end panel.
+
 ### Characters and movements
 
 - A character library for each project. Change the body, hair, top, bottom and shoes.

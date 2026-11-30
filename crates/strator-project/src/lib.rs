@@ -17,7 +17,7 @@ pub use effects::{
     LoopKind, Pose2, Shadow, TextLook, Timeline, darker, lighter,
 };
 pub use error::ProjectError;
-pub use game::{PICKUP_SIZE, Pickup, Rival, RivalMove, Role, item_names};
+pub use game::{GameRules, Goal, PICKUP_SIZE, Pickup, Rival, RivalMove, Role, item_names};
 pub use game_settings::{
     GameKey, GameLanguage, GameSettings, InGameSettings, MAX_TEXT_SCALE, MIN_TEXT_SCALE,
     PlayerOptions, Quality, RESOLUTIONS, SettingsStyle, ShownSettings,

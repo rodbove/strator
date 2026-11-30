@@ -538,6 +538,8 @@ fn scene_settings(ui: &mut egui::Ui, ws: &mut Workspace3d) {
             ui.end_row();
         });
     ui.add_space(8.0);
+    game_ui::rules_section(ui, &mut ws.scene);
+    ui.add_space(8.0);
     ui.weak(t("select_an_entity_to_edit_it"));
     ui.weak(t("q_and_e_rotate_the_view_middle_or_right"));
 }

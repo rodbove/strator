@@ -51,6 +51,7 @@ pub fn plugin(app: &mut App) {
         Update,
         (controls, simulate, animate_idle)
             .chain()
+            .run_if(crate::options::running)
             .run_if(in_state(AppState::Play))
             .run_if(resource_exists::<Session>),
     )
@@ -140,14 +141,7 @@ fn stop(
     commands.remove_resource::<Session>();
 }
 
-fn controls(
-    keys: Res<ButtonInput<KeyCode>>,
-    mut next: ResMut<NextState<AppState>>,
-    mut players: Query<&mut Player>,
-) {
-    if keys.just_pressed(KeyCode::Escape) {
-        next.set(AppState::Editor);
-    }
+fn controls(keys: Res<ButtonInput<KeyCode>>, mut players: Query<&mut Player>) {
     if keys.just_pressed(KeyCode::KeyR) {
         for mut player in &mut players {
             let size = player.body.aabb.half * 2.0;
@@ -240,7 +234,7 @@ fn play_ui(
     let mut root = view::root_ui(ctx);
     egui::Panel::top("play_bar").show(&mut root, |ui| {
         ui.horizontal(|ui| {
-            if ui.button(t("stop")).on_hover_text("Esc").clicked() {
+            if ui.button(t("stop")).on_hover_text("F6").clicked() {
                 next.set(AppState::Editor);
             }
             ui.separator();

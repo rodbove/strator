@@ -170,6 +170,24 @@ impl Translator {
             .unwrap_or_else(|| key.to_string())
     }
 
+    pub fn get_in(&self, code: &str, key: &str) -> String {
+        let index = self.find(code).or_else(|| {
+            code.split(['-', '_'])
+                .next()
+                .and_then(|base| self.find(base))
+        });
+        index
+            .and_then(|i| self.catalogs[i].strings.get(key))
+            .or_else(|| {
+                self.catalogs
+                    .iter()
+                    .find(|c| c.code == FALLBACK)
+                    .and_then(|c| c.strings.get(key))
+            })
+            .cloned()
+            .unwrap_or_else(|| key.to_string())
+    }
+
     pub fn format(&self, key: &str, args: &[(&str, &dyn Display)]) -> String {
         fill(&self.get(key), args)
     }
@@ -239,6 +257,15 @@ mod tests {
         assert!(t.select("en_US"));
         assert_eq!(t.current(), "en");
         assert!(!t.select("fr"));
+        assert_eq!(t.current(), "en");
+    }
+
+    #[test]
+    fn translates_in_a_given_language() {
+        let t = translator();
+        assert_eq!(t.get_in("pt", "save"), "Salvar");
+        assert_eq!(t.get_in("de", "save"), "Save");
+        assert_eq!(t.get_in("pt-BR", "hello"), "Hello, {name}");
         assert_eq!(t.current(), "en");
     }
 

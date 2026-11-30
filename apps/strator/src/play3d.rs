@@ -56,6 +56,7 @@ pub fn plugin(app: &mut App) {
         Update,
         (controls, click_to_move, simulate, animate_idle)
             .chain()
+            .run_if(crate::options::running)
             .run_if(in_state(AppState::Play))
             .run_if(resource_exists::<Session3d>),
     )
@@ -216,16 +217,12 @@ fn controls(
     window: Single<&Window, With<PrimaryWindow>>,
     mut view: ResMut<IsoView>,
     mut drag: ResMut<iso::IsoDrag>,
-    mut next: ResMut<NextState<AppState>>,
     mut session: ResMut<Session3d>,
     mut players: Query<&mut Player3d>,
 ) {
     iso::camera_controls(
         &keys, &mouse, &scroll, &motion, &area, &window, &mut view, &mut drag, false, true,
     );
-    if keys.just_pressed(KeyCode::Escape) {
-        next.set(AppState::Editor);
-    }
     if keys.just_pressed(KeyCode::KeyR) {
         for mut player in &mut players {
             player.body = Body::new(player.spawn, player.size);
@@ -455,7 +452,7 @@ fn play_ui(
     let movement = workspace.scene.movement;
     egui::Panel::top("play3d_bar").show(&mut root, |ui| {
         ui.horizontal(|ui| {
-            if ui.button(t("stop")).on_hover_text("Esc").clicked() {
+            if ui.button(t("stop")).on_hover_text("F6").clicked() {
                 next.set(AppState::Editor);
             }
             ui.separator();

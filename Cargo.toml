@@ -17,6 +17,7 @@ rapier3d = "0.36"
 bevy = { version = "0.20", default-features = false, features = ["2d", "bevy_pbr", "bevy_light", "tonemapping_luts", "ktx2", "zstd_rust"] }
 bevy_egui = { version = "0.43", default-features = false, features = ["render", "default_fonts", "manage_clipboard"] }
 rfd = "0.18"
+winit = { version = "0.30.13", default-features = false }
 strator-project = { path = "crates/strator-project" }
 strator-physics2d = { path = "crates/strator-physics2d" }
 strator-library = { path = "crates/strator-library" }

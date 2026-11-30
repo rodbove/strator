@@ -1,6 +1,7 @@
 mod canvas;
 pub mod global;
 pub mod library;
+pub mod settings;
 pub mod startup;
 pub mod ui;
 

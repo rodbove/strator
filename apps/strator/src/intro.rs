@@ -1,9 +1,10 @@
 use bevy::prelude::*;
 use bevy_egui::{EguiContexts, EguiPrimaryContextPass, egui};
-use strator_project::{ButtonAction, ItemKind, Project, Screen};
+use strator_project::{ButtonAction, ItemKind, Screen};
 
 use crate::AppState;
 use crate::images::ImageCache;
+use crate::options::{self, GameRun, PanelButton, PlayerStore};
 use crate::startup_view::{self, Layout};
 use crate::workspace::{SceneDoc, Workspace};
 
@@ -16,12 +17,23 @@ enum Stage {
 
 #[derive(Resource)]
 pub struct IntroRun {
-    project: Project,
     stages: Vec<Stage>,
-    assets: Vec<String>,
     index: usize,
     time: f32,
     focus: Option<u64>,
+    settings_open: bool,
+}
+
+impl IntroRun {
+    fn new(stages: Vec<Stage>) -> Self {
+        Self {
+            stages,
+            index: 0,
+            time: 0.0,
+            focus: None,
+            settings_open: false,
+        }
+    }
 }
 
 #[derive(Resource, Debug, Clone, Default)]
@@ -32,7 +44,8 @@ pub fn plugin(app: &mut App) {
         EguiPrimaryContextPass,
         intro_ui
             .run_if(in_state(AppState::Intro))
-            .run_if(resource_exists::<IntroRun>),
+            .run_if(resource_exists::<IntroRun>)
+            .run_if(resource_exists::<GameRun>),
     )
     .add_systems(OnExit(AppState::Intro), |mut commands: Commands| {
         commands.remove_resource::<IntroRun>();
@@ -66,6 +79,16 @@ pub fn begin<S: SceneDoc>(
 ) {
     commands.remove_resource::<PlayChoice>();
     let startup = &ws.startup;
+    let run = GameRun {
+        settings: startup.settings.clone(),
+        menu: startup.menu.clone(),
+        project: ws.project.clone(),
+        assets: startup_view::used_assets(startup),
+    };
+    let defaults = startup.settings.defaults.clone();
+    commands.queue(move |world: &mut World| {
+        world.resource_mut::<PlayerStore>().start(&defaults);
+    });
     let mut stages = Vec::new();
     if startup.play_test.splashes {
         stages.push(Stage::Strator);
@@ -76,23 +99,23 @@ pub fn begin<S: SceneDoc>(
     {
         stages.push(Stage::Menu(menu.clone()));
     }
+    commands.insert_resource(run);
     if stages.is_empty() {
         next.set(AppState::Play);
         return;
     }
-    commands.insert_resource(IntroRun {
-        project: ws.project.clone(),
-        stages,
-        assets: startup_view::used_assets(startup),
-        index: 0,
-        time: 0.0,
-        focus: None,
-    });
+    commands.insert_resource(IntroRun::new(stages));
     next.set(AppState::Intro);
+}
+
+pub fn menu_only(commands: &mut Commands, menu: Screen) {
+    commands.remove_resource::<PlayChoice>();
+    commands.insert_resource(IntroRun::new(vec![Stage::Menu(menu)]));
 }
 
 struct Pressed {
     escape: bool,
+    stop: bool,
     any: bool,
     confirm: bool,
     up: bool,
@@ -105,6 +128,7 @@ fn read_input(ctx: &egui::Context) -> Pressed {
         let key = |k| i.key_pressed(k);
         Pressed {
             escape: key(egui::Key::Escape),
+            stop: key(egui::Key::F6),
             any: i.events.iter().any(|e| {
                 matches!(
                     e,
@@ -127,9 +151,12 @@ fn read_input(ctx: &egui::Context) -> Pressed {
     })
 }
 
+#[allow(clippy::too_many_arguments)]
 fn intro_ui(
     mut contexts: EguiContexts,
     mut run: ResMut<IntroRun>,
+    game: Res<GameRun>,
+    mut store: ResMut<PlayerStore>,
     mut cache: ResMut<ImageCache>,
     mut images: ResMut<Assets<Image>>,
     mut next: ResMut<NextState<AppState>>,
@@ -138,16 +165,24 @@ fn intro_ui(
 ) -> Result {
     let run = &mut *run;
     let textures = startup_view::textures(
-        &run.assets,
-        &run.project,
+        &game.assets,
+        &game.project,
         &mut cache,
         &mut images,
         &mut contexts,
     );
     let ctx = contexts.ctx_mut()?;
     let input = read_input(ctx);
-    if input.escape {
+    if input.stop {
         next.set(AppState::Editor);
+        return Ok(());
+    }
+    if input.escape {
+        if run.settings_open {
+            run.settings_open = false;
+        } else {
+            next.set(AppState::Editor);
+        }
         return Ok(());
     }
     let Some(stage) = run.stages.get(run.index).cloned() else {
@@ -156,7 +191,10 @@ fn intro_ui(
     };
     run.time += time.delta_secs().min(0.1);
     let area = ctx.viewport_rect();
-    let layout = Layout::fit(area);
+    let mut layout = Layout::fit(area);
+    layout.text_scale = store.current.text_scale;
+    let language = game.language(&store.current);
+    let language = language.as_deref();
     let painter = ctx.layer_painter(egui::LayerId::background());
     let mut advance = false;
     match &stage {
@@ -167,11 +205,34 @@ fn intro_ui(
             };
             match stage {
                 Stage::Strator => startup_view::paint_strator(&painter, &layout),
-                _ => startup_view::paint(&painter, &layout, &screen, &textures, None),
+                _ => startup_view::paint(&painter, &layout, &screen, &textures, None, language),
             }
             startup_view::fade(&painter, screen.alpha(run.time));
             let skipped = input.any && screen.skip.allowed(run.time);
             advance = skipped || run.time >= screen.duration;
+        }
+        Stage::Menu(screen) if run.settings_open => {
+            painter.rect_filled(area, 0.0, startup_view::rgb(game.settings.style.backdrop));
+            let mut ui = egui::Ui::new(
+                ctx.clone(),
+                "menu_settings".into(),
+                egui::UiBuilder::new()
+                    .layer_id(egui::LayerId::background())
+                    .max_rect(area),
+            );
+            let _ = screen;
+            if options::panel(
+                &mut ui,
+                layout.canvas,
+                &game.settings,
+                &mut store.current,
+                layout.scale,
+                &[PanelButton::Back],
+            )
+            .is_some()
+            {
+                run.settings_open = false;
+            }
         }
         Stage::Menu(screen) => {
             let buttons: Vec<u64> = screen.buttons().map(|b| b.id).collect();
@@ -203,7 +264,7 @@ fn intro_ui(
                 run.focus = step(run.focus, -1);
             }
             let fade_in = (run.time / screen.fade.max(0.001)).clamp(0.0, 1.0);
-            startup_view::paint(&painter, &layout, screen, &textures, run.focus);
+            startup_view::paint(&painter, &layout, screen, &textures, run.focus, language);
             startup_view::fade(&painter, fade_in);
             let clicked = input.click.and(hovered);
             let pressed = if input.confirm { run.focus } else { None };
@@ -219,6 +280,7 @@ fn intro_ui(
                         commands.insert_resource(PlayChoice(Some(name.clone())));
                         next.set(AppState::Play);
                     }
+                    ButtonAction::Settings => run.settings_open = true,
                     ButtonAction::Quit => next.set(AppState::Editor),
                 }
             }

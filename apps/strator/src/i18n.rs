@@ -75,6 +75,12 @@ pub fn tf(key: &str, args: &[(&str, &dyn Display)]) -> String {
         .map_or_else(|_| key.to_string(), |tr| tr.format(key, args))
 }
 
+pub fn t_in(code: &str, key: &str) -> String {
+    TRANSLATOR
+        .read()
+        .map_or_else(|_| key.to_string(), |tr| tr.get_in(code, key))
+}
+
 pub fn languages() -> Vec<(String, String)> {
     TRANSLATOR.read().map_or_else(
         |_| Vec::new(),
@@ -200,6 +206,22 @@ mod tests {
         let mut keys = BTreeSet::new();
         for file in files {
             let text = fs::read_to_string(file).unwrap();
+            for (index, _) in text.match_indices("t_in(") {
+                let rest = &text[index + 5..];
+                let Some(comma) = rest.find(',') else {
+                    continue;
+                };
+                let Some(rest) = rest[comma + 1..].trim_start().strip_prefix('"') else {
+                    continue;
+                };
+                let key: String = rest
+                    .chars()
+                    .take_while(|c| c.is_ascii_alphanumeric() || *c == '_')
+                    .collect();
+                if !key.is_empty() && rest[key.len()..].starts_with('"') {
+                    keys.insert(key);
+                }
+            }
             for marker in ["t(", "tf("] {
                 for (index, _) in text.match_indices(marker) {
                     let before = text[..index].chars().last();

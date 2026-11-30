@@ -1,6 +1,7 @@
 use bevy_egui::egui;
 use strator_project::{
     Align, ButtonAction, CANVAS_HEIGHT, CANVAS_WIDTH, Item, ItemKind, MIN_ITEM_SIZE, Screen, Skip,
+    Translations,
 };
 
 use crate::i18n::t;
@@ -32,6 +33,7 @@ pub fn toggle<S: SceneDoc>(ui: &mut egui::Ui, ws: &mut Workspace<S>) {
                 screen: ScreenRef::Strator,
                 item: None,
                 drag: None,
+                language: None,
             })
         };
     }
@@ -128,10 +130,11 @@ pub fn view<S: SceneDoc>(
                     .on_hover_text(t("add_menu_hint"))
                     .clicked()
                 {
-                    ws.startup.menu = Some(Screen::menu(
+                    ws.startup.menu = Some(Screen::menu_with_settings(
                         &t("menu_screen"),
                         ws.project.name(),
                         &t("start"),
+                        &t("settings"),
                         &t("quit"),
                     ));
                     edit.screen = ScreenRef::Menu;
@@ -139,11 +142,44 @@ pub fn view<S: SceneDoc>(
                 }
             }
         }
+        if ui
+            .selectable_label(edit.screen == ScreenRef::Settings, t("settings_screen"))
+            .on_hover_text(t("settings_screen_hint"))
+            .clicked()
+        {
+            edit.screen = ScreenRef::Settings;
+            edit.item = None;
+        }
+        let languages = &ws.startup.settings.languages;
+        if languages.len() > 1 {
+            ui.separator();
+            ui.add(egui::Label::new(t("text_language")).wrap_mode(egui::TextWrapMode::Extend));
+            let shown = edit
+                .language
+                .as_ref()
+                .and_then(|code| languages.iter().find(|l| l.code == *code))
+                .or(languages.first())
+                .map_or_else(String::new, |l| l.name.clone());
+            egui::ComboBox::from_id_salt("text_language")
+                .selected_text(shown)
+                .show_ui(ui, |ui| {
+                    for (index, lang) in languages.iter().enumerate() {
+                        let code = (index > 0).then(|| lang.code.clone());
+                        ui.selectable_value(&mut edit.language, code, &lang.name);
+                    }
+                })
+                .response
+                .on_hover_text(t("text_language_hint"));
+        }
     });
     ui.horizontal_wrapped(|ui| {
         ui.add_space(6.0);
         if edit.screen == ScreenRef::Strator {
             ui.weak(t("strator_screen_hint"));
+            return;
+        }
+        if edit.screen == ScreenRef::Settings {
+            ui.weak(t("settings_screen_hint"));
             return;
         }
         let assets = ws.assets.clone();
@@ -232,6 +268,49 @@ fn canvas<S: SceneDoc>(
     );
     let painter = ui.painter_at(layout.canvas);
     let snapping = ws.snap && !ui.input(|i| i.modifiers.shift);
+    if edit.screen == ScreenRef::Settings {
+        painter.rect_filled(
+            layout.canvas,
+            0.0,
+            startup_view::rgb(ws.startup.settings.style.backdrop),
+        );
+        let settings = &ws.startup.settings;
+        let mut player = settings.defaults.clone();
+        if let Some(code) = &edit.language {
+            player.language = code.clone();
+        }
+        let full =
+            egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(CANVAS_WIDTH, CANVAS_HEIGHT));
+        let layer = egui::LayerId::new(ui.layer_id().order, ui.id().with("settings_preview"));
+        ui.ctx().set_transform_layer(
+            layer,
+            egui::emath::TSTransform::new(layout.canvas.min.to_vec2(), layout.scale),
+        );
+        let mut child = egui::Ui::new(
+            ui.ctx().clone(),
+            ui.id().with("settings_preview_ui"),
+            egui::UiBuilder::new().layer_id(layer).max_rect(full),
+        );
+        child.set_clip_rect(full);
+        child.style_mut().visuals.disabled_alpha = 1.0;
+        child.disable();
+        crate::options::panel(
+            &mut child,
+            full,
+            settings,
+            &mut player,
+            1.0,
+            &[crate::options::PanelButton::Back],
+        );
+        ui.painter().rect_stroke(
+            layout.canvas,
+            0.0,
+            egui::Stroke::new(1.0, ui.visuals().weak_text_color()),
+            egui::StrokeKind::Outside,
+        );
+        return;
+    }
+    let language = edit.language.clone();
     let Some(screen) = ws.screen_mut(edit.screen) else {
         startup_view::paint_strator(&painter, layout);
         ui.painter().rect_stroke(
@@ -312,7 +391,14 @@ fn canvas<S: SceneDoc>(
     if response.drag_stopped() {
         edit.drag = None;
     }
-    startup_view::paint(&painter, layout, screen, textures, None);
+    startup_view::paint(
+        &painter,
+        layout,
+        screen,
+        textures,
+        None,
+        language.as_deref(),
+    );
     if guide {
         let x = layout.canvas.center().x;
         painter.line_segment(
@@ -405,6 +491,11 @@ pub fn inspector<S: SceneDoc>(ui: &mut egui::Ui, ws: &mut Workspace<S>) {
         ui.weak(t("strator_screen_hint"));
         return;
     }
+    if edit.screen == ScreenRef::Settings {
+        crate::editor::settings::inspector(ui, ws, edit.language.as_deref());
+        return;
+    }
+    let language = edit.language.clone();
     let scenes = ws.scenes.clone();
     let assets = ws.assets.clone();
     let splash_count = ws.startup.splashes.len();
@@ -487,7 +578,7 @@ pub fn inspector<S: SceneDoc>(ui: &mut egui::Ui, ws: &mut Workspace<S>) {
     let mut item_action = None;
     if let Some(item) = edit.item.and_then(|id| screen.get_mut(id)) {
         ui.separator();
-        item_editor(ui, item, &scenes, &assets);
+        item_editor(ui, item, &scenes, &assets, language.as_deref());
         ui.horizontal_wrapped(|ui| {
             if ui.button(t("bring_forward")).clicked() {
                 item_action = Some(ItemAction::Order(1));
@@ -532,7 +623,7 @@ pub fn inspector<S: SceneDoc>(ui: &mut egui::Ui, ws: &mut Workspace<S>) {
                     ws.startup.splashes.remove(index);
                 }
                 ScreenRef::Menu => ws.startup.menu = None,
-                ScreenRef::Strator => {}
+                ScreenRef::Strator | ScreenRef::Settings => {}
             }
             edit.item = None;
         }
@@ -587,7 +678,45 @@ fn skip_editor(ui: &mut egui::Ui, skip: &mut Skip, duration: f32) {
     });
 }
 
-fn item_editor(ui: &mut egui::Ui, item: &mut Item, scenes: &[String], assets: &[String]) {
+pub fn text_field(
+    ui: &mut egui::Ui,
+    text: &mut String,
+    translations: &mut Translations,
+    language: Option<&str>,
+    multiline: bool,
+) {
+    let add = |ui: &mut egui::Ui, value: &mut String, hint: &str| {
+        let edit = if multiline {
+            egui::TextEdit::multiline(value).desired_rows(2)
+        } else {
+            egui::TextEdit::singleline(value)
+        };
+        ui.add(edit.hint_text(hint)).changed()
+    };
+    match language {
+        None => {
+            add(ui, text, "");
+        }
+        Some(code) => {
+            let mut value = translations.get(code).cloned().unwrap_or_default();
+            if add(ui, &mut value, text) {
+                if value.trim().is_empty() {
+                    translations.remove(code);
+                } else {
+                    translations.insert(code.to_string(), value);
+                }
+            }
+        }
+    }
+}
+
+fn item_editor(
+    ui: &mut egui::Ui,
+    item: &mut Item,
+    scenes: &[String],
+    assets: &[String],
+    language: Option<&str>,
+) {
     egui::Grid::new("startup_item")
         .num_columns(2)
         .spacing([8.0, 4.0])
@@ -595,12 +724,13 @@ fn item_editor(ui: &mut egui::Ui, item: &mut Item, scenes: &[String], assets: &[
             match &mut item.kind {
                 ItemKind::Text {
                     text,
+                    translations,
                     size,
                     color,
                     align,
                 } => {
                     ui.label(t("text"));
-                    ui.add(egui::TextEdit::multiline(text).desired_rows(2));
+                    text_field(ui, text, translations, language, true);
                     ui.end_row();
                     ui.label(t("text_size"));
                     ui.add(egui::DragValue::new(size).range(6.0..=MAX_TEXT).speed(0.5));
@@ -629,13 +759,14 @@ fn item_editor(ui: &mut egui::Ui, item: &mut Item, scenes: &[String], assets: &[
                 }
                 ItemKind::Button {
                     text,
+                    translations,
                     size,
                     color,
                     fill,
                     action,
                 } => {
                     ui.label(t("text"));
-                    ui.text_edit_singleline(text);
+                    text_field(ui, text, translations, language, false);
                     ui.end_row();
                     ui.label(t("text_size"));
                     ui.add(egui::DragValue::new(size).range(6.0..=MAX_TEXT).speed(0.5));
@@ -672,6 +803,7 @@ fn action_editor(ui: &mut egui::Ui, action: &mut ButtonAction, scenes: &[String]
     let label = |action: &ButtonAction| match action {
         ButtonAction::Start => t("action_start"),
         ButtonAction::Scene(name) => crate::i18n::tf("action_scene", &[("scene", name)]),
+        ButtonAction::Settings => t("action_settings"),
         ButtonAction::Quit => t("action_quit"),
     };
     egui::ComboBox::from_id_salt("startup_action")
@@ -684,6 +816,11 @@ fn action_editor(ui: &mut egui::Ui, action: &mut ButtonAction, scenes: &[String]
                 let text = label(&option);
                 ui.selectable_value(action, option, text);
             }
+            ui.selectable_value(
+                action,
+                ButtonAction::Settings,
+                label(&ButtonAction::Settings),
+            );
             ui.selectable_value(action, ButtonAction::Quit, label(&ButtonAction::Quit))
                 .on_hover_text(t("action_quit_hint"));
         });

@@ -42,7 +42,7 @@ The `Main` scene contains a floor and a player.
    - **Space**, **W** or the up arrow jumps.
      Hold the key to jump higher.
    - **R** puts the player back at the start.
-   - **Esc** stops play mode.
+   - **F6** stops play mode. **Esc** opens the game settings.
 3. If the player falls out of the level, the player starts again at the start point.
 
 ## Tune the player

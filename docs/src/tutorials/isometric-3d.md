@@ -51,7 +51,7 @@ Higher steps need a jump.
    - **Space** jumps.
    - **Q** and **E** turn the view.
    - **R** puts the player back at the start.
-   - **Esc** stops play mode.
+   - **F6** stops play mode. **Esc** opens the game settings.
 
 ## Select how the player moves
 

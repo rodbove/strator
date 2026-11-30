@@ -6,7 +6,9 @@ When you stop, the scene is the same as before.
 
 - Press **F5** or click **Play** to start.
   When the project has startup screens, they show first. See [Startup screens](startup-screens.md).
-- Press **Esc** or click **Stop** to stop.
+- Press **F6** or click **Stop** to stop.
+- Press **Esc** to open the game settings. When the game settings do not use **Esc**, **Esc** stops play mode.
+  See [Game settings](game-settings.md).
 - Press **R** to put the player back at the start.
 
 If the scene has no player, play mode shows a message.

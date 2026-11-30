@@ -115,6 +115,7 @@ pub enum ScreenRef {
     Strator,
     Splash(usize),
     Menu,
+    Settings,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -128,6 +129,7 @@ pub struct StartupEdit {
     pub screen: ScreenRef,
     pub item: Option<u64>,
     pub drag: Option<ItemDrag>,
+    pub language: Option<String>,
 }
 
 #[derive(Debug, Clone)]
@@ -719,7 +721,7 @@ impl<S: SceneDoc> Workspace<S> {
 
     pub fn screen(&self, screen: ScreenRef) -> Option<&Screen> {
         match screen {
-            ScreenRef::Strator => None,
+            ScreenRef::Strator | ScreenRef::Settings => None,
             ScreenRef::Splash(index) => self.startup.splashes.get(index),
             ScreenRef::Menu => self.startup.menu.as_ref(),
         }
@@ -727,7 +729,7 @@ impl<S: SceneDoc> Workspace<S> {
 
     pub fn screen_mut(&mut self, screen: ScreenRef) -> Option<&mut Screen> {
         match screen {
-            ScreenRef::Strator => None,
+            ScreenRef::Strator | ScreenRef::Settings => None,
             ScreenRef::Splash(index) => self.startup.splashes.get_mut(index),
             ScreenRef::Menu => self.startup.menu.as_mut(),
         }
@@ -754,6 +756,14 @@ impl<S: SceneDoc> Workspace<S> {
             screen,
             item,
             drag: edit.drag.filter(|_| item.is_some()),
+            language: edit.language.filter(|code| {
+                self.startup
+                    .settings
+                    .languages
+                    .iter()
+                    .skip(1)
+                    .any(|l| l.code == *code)
+            }),
         });
     }
 

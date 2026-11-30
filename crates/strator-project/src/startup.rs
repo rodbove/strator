@@ -1,4 +1,10 @@
+use std::collections::BTreeMap;
+
 use serde::{Deserialize, Serialize};
+
+use crate::GameSettings;
+
+pub type Translations = BTreeMap<String, String>;
 
 pub const STARTUP_FILE: &str = "startup.json";
 pub const CANVAS_WIDTH: f32 = 1280.0;
@@ -37,6 +43,7 @@ pub enum Align {
 pub enum ButtonAction {
     Start,
     Scene(String),
+    Settings,
     Quit,
 }
 
@@ -45,6 +52,8 @@ pub enum ButtonAction {
 pub enum ItemKind {
     Text {
         text: String,
+        #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+        translations: Translations,
         size: f32,
         color: [u8; 3],
         #[serde(default)]
@@ -55,6 +64,8 @@ pub enum ItemKind {
     },
     Button {
         text: String,
+        #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+        translations: Translations,
         size: f32,
         color: [u8; 3],
         fill: [u8; 3],
@@ -66,6 +77,7 @@ impl ItemKind {
     pub fn text(text: &str, size: f32) -> Self {
         ItemKind::Text {
             text: text.to_string(),
+            translations: Translations::new(),
             size,
             color: [240, 240, 240],
             align: Align::Center,
@@ -75,10 +87,28 @@ impl ItemKind {
     pub fn button(text: &str, action: ButtonAction) -> Self {
         ItemKind::Button {
             text: text.to_string(),
+            translations: Translations::new(),
             size: 32.0,
             color: [250, 250, 250],
             fill: [70, 110, 190],
             action,
+        }
+    }
+
+    pub fn shown_text(&self, language: Option<&str>) -> Option<&str> {
+        match self {
+            ItemKind::Text {
+                text, translations, ..
+            }
+            | ItemKind::Button {
+                text, translations, ..
+            } => Some(
+                language
+                    .and_then(|code| translations.get(code))
+                    .filter(|t| !t.trim().is_empty())
+                    .unwrap_or(text),
+            ),
+            ItemKind::Image { .. } => None,
         }
     }
 }
@@ -167,6 +197,23 @@ impl Screen {
             centered(320.0, 72.0, 520.0),
             ItemKind::button(quit, ButtonAction::Quit),
         );
+        screen
+    }
+
+    pub fn menu_with_settings(
+        name: &str,
+        title: &str,
+        start: &str,
+        settings: &str,
+        quit: &str,
+    ) -> Self {
+        let mut screen = Self::menu(name, title, start, quit);
+        screen.items[1].rect = centered(320.0, 72.0, 380.0);
+        screen.add(
+            centered(320.0, 72.0, 470.0),
+            ItemKind::button(settings, ButtonAction::Settings),
+        );
+        screen.items[2].rect = centered(320.0, 72.0, 560.0);
         screen
     }
 
@@ -262,6 +309,8 @@ pub struct Startup {
     pub menu: Option<Screen>,
     #[serde(default)]
     pub play_test: PlayTest,
+    #[serde(default)]
+    pub settings: GameSettings,
 }
 
 impl Startup {
@@ -302,6 +351,17 @@ impl Startup {
         }
     }
 
+    pub fn forget_language(&mut self, code: &str) {
+        for item in self.items_mut() {
+            if let ItemKind::Text { translations, .. } | ItemKind::Button { translations, .. } =
+                &mut item.kind
+            {
+                translations.remove(code);
+            }
+        }
+        self.settings.forget_language(code);
+    }
+
     pub fn forget_scene(&mut self, scene: &str) {
         for item in self.items_mut() {
             if let ItemKind::Button { action, .. } = &mut item.kind
@@ -333,6 +393,7 @@ mod tests {
             splashes: vec![Screen::splash("Logo", "Studio")],
             menu: Some(menu),
             play_test: PlayTest::default(),
+            settings: GameSettings::default(),
         }
     }
 
@@ -415,6 +476,55 @@ mod tests {
         assert!(startup.uses_asset("logo.png"));
         startup.forget_asset("logo.png");
         assert!(!startup.uses_asset("logo.png"));
+    }
+
+    #[test]
+    fn shows_translated_text() {
+        let mut kind = ItemKind::text("Hello", 20.0);
+        if let ItemKind::Text { translations, .. } = &mut kind {
+            translations.insert("pt-BR".into(), "Olá".into());
+            translations.insert("fr".into(), " ".into());
+        }
+        assert_eq!(kind.shown_text(None), Some("Hello"));
+        assert_eq!(kind.shown_text(Some("pt-BR")), Some("Olá"));
+        assert_eq!(kind.shown_text(Some("fr")), Some("Hello"));
+        assert_eq!(kind.shown_text(Some("de")), Some("Hello"));
+    }
+
+    #[test]
+    fn forgets_a_removed_language() {
+        let mut startup = startup();
+        if let Some(menu) = &mut startup.menu
+            && let ItemKind::Text { translations, .. } = &mut menu.items[0].kind
+        {
+            translations.insert("pt-BR".into(), "Meu jogo".into());
+        }
+        startup.forget_language("pt-BR");
+        let menu = startup.menu.as_ref().unwrap();
+        assert_eq!(
+            menu.items[0].kind.shown_text(Some("pt-BR")),
+            Some("My game")
+        );
+    }
+
+    #[test]
+    fn menu_with_settings_has_three_buttons() {
+        let menu = Screen::menu_with_settings("Menu", "Game", "Start", "Settings", "Quit");
+        let actions: Vec<_> = menu
+            .buttons()
+            .filter_map(|b| match &b.kind {
+                ItemKind::Button { action, .. } => Some(action.clone()),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(
+            actions,
+            vec![
+                ButtonAction::Start,
+                ButtonAction::Quit,
+                ButtonAction::Settings
+            ]
+        );
     }
 
     #[test]

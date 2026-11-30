@@ -3,8 +3,11 @@ use std::collections::HashMap;
 use bevy::prelude::*;
 use bevy_egui::{EguiContexts, EguiTextureHandle, egui};
 use strator_project::{
-    Align, CANVAS_HEIGHT, CANVAS_WIDTH, ItemKind, Project, Screen, Skip, Startup,
+    Align, ButtonLook, ButtonShape, CANVAS_HEIGHT, CANVAS_WIDTH, HoverEffect, Item, ItemKind,
+    Pose2, Project, Screen, Skip, Startup, TextLook, darker, lighter,
 };
+
+use crate::draw;
 
 use crate::i18n::t;
 use crate::images::ImageCache;
@@ -35,10 +38,7 @@ pub fn used_assets(startup: &Startup) -> Vec<String> {
         .iter()
         .chain(startup.menu.iter())
         .flat_map(|s| s.items.iter())
-        .filter_map(|i| match &i.kind {
-            ItemKind::Image { asset } => Some(asset.clone()),
-            _ => None,
-        })
+        .filter_map(|i| i.kind.asset().map(str::to_string))
         .collect();
     names.sort();
     names.dedup();
@@ -78,13 +78,39 @@ impl Layout {
     }
 }
 
-pub fn rgb(color: [u8; 3]) -> egui::Color32 {
-    egui::Color32::from_rgb(color[0], color[1], color[2])
+pub use crate::draw::rgb;
+
+#[derive(Default, Clone, Copy)]
+pub struct Frame<'a> {
+    pub time: Option<f32>,
+    pub hover: Option<&'a HashMap<u64, f32>>,
+    pub pressed: Option<u64>,
+    pub language: Option<&'a str>,
 }
 
-fn lighter(color: [u8; 3], amount: f32) -> egui::Color32 {
-    let mix = |c: u8| (c as f32 + (255.0 - c as f32) * amount) as u8;
-    egui::Color32::from_rgb(mix(color[0]), mix(color[1]), mix(color[2]))
+impl Frame<'_> {
+    fn pose(&self, item: &Item) -> Pose2 {
+        self.time
+            .map_or_else(Pose2::default, |time| item.animation.pose(time))
+    }
+
+    fn hover(&self, id: u64) -> f32 {
+        self.hover.and_then(|h| h.get(&id).copied()).unwrap_or(0.0)
+    }
+}
+
+pub fn placed(layout: &Layout, item: &Item, pose: &Pose2) -> egui::Rect {
+    let base = layout.rect(item.rect);
+    let center = base.center() + egui::vec2(pose.offset[0], pose.offset[1]) * layout.scale;
+    egui::Rect::from_center_size(center, base.size() * pose.scale.max(0.0))
+}
+
+pub fn item_area(layout: &Layout, item: &Item, time: Option<f32>) -> egui::Rect {
+    let frame = Frame {
+        time,
+        ..Frame::default()
+    };
+    placed(layout, item, &frame.pose(item))
 }
 
 pub fn paint(
@@ -92,31 +118,37 @@ pub fn paint(
     layout: &Layout,
     screen: &Screen,
     textures: &Textures,
-    highlight: Option<u64>,
-    language: Option<&str>,
+    frame: &Frame,
 ) {
     painter.rect_filled(painter.clip_rect(), 0.0, rgb(screen.background));
     for item in &screen.items {
-        let rect = layout.rect(item.rect);
-        let clipped = painter.with_clip_rect(rect.intersect(painter.clip_rect()));
+        let pose = frame.pose(item);
+        if pose.opacity <= 0.001 || pose.scale <= 0.001 {
+            continue;
+        }
+        let rect = placed(layout, item, &pose);
+        let turn = draw::Turn::new(rect.center(), pose.rotation);
+        let scale = layout.scale * pose.scale;
         match &item.kind {
             ItemKind::Text {
-                size, color, align, ..
+                size,
+                color,
+                align,
+                look,
+                ..
             } => {
-                let text = item.kind.shown_text(language).unwrap_or_default();
-                let galley = clipped.layout(
-                    text.to_string(),
-                    egui::FontId::proportional((size * layout.scale * layout.text_scale).max(1.0)),
-                    rgb(*color),
-                    rect.width(),
-                );
-                let x = match align {
-                    Align::Left => rect.left(),
-                    Align::Center => rect.center().x - galley.size().x * 0.5,
-                    Align::Right => rect.right() - galley.size().x,
+                let text = item.kind.shown_text(frame.language).unwrap_or_default();
+                let style = TextStyle {
+                    size: size * scale * layout.text_scale,
+                    color: *color,
+                    align: *align,
+                    look,
+                    scale,
+                    opacity: pose.opacity,
+                    reveal: pose.reveal,
+                    glow: pose.glow,
                 };
-                let y = rect.center().y - galley.size().y * 0.5;
-                clipped.galley(egui::pos2(x, y), galley, rgb(*color));
+                paint_text(painter, text, rect, turn, &style);
             }
             ItemKind::Image { asset } => match textures.get(asset) {
                 Some((id, size)) => {
@@ -125,16 +157,13 @@ pub fn paint(
                         rect.center(),
                         egui::vec2(size.x * fit, size.y * fit),
                     );
-                    clipped.image(
-                        *id,
-                        shown,
-                        egui::Rect::from_min_max(egui::pos2(0.0, 0.0), egui::pos2(1.0, 1.0)),
-                        egui::Color32::WHITE,
-                    );
+                    let tint = egui::Color32::WHITE.gamma_multiply(pose.opacity);
+                    draw::image(painter, *id, shown, turn, tint);
                 }
                 None => {
-                    clipped.rect_filled(rect, 0.0, egui::Color32::from_gray(60));
-                    clipped.text(
+                    let gray = egui::Color32::from_gray(60).gamma_multiply(pose.opacity);
+                    draw::fill(painter, rect, 0.0, turn, gray, gray);
+                    painter.text(
                         rect.center(),
                         egui::Align2::CENTER_CENTER,
                         "?",
@@ -144,34 +173,286 @@ pub fn paint(
                 }
             },
             ItemKind::Button {
-                size, color, fill, ..
+                size,
+                color,
+                fill,
+                look,
+                ..
             } => {
-                let text = item.kind.shown_text(language).unwrap_or_default();
-                let active = highlight == Some(item.id);
-                let fill = if active {
-                    lighter(*fill, 0.18)
-                } else {
-                    rgb(*fill)
+                let text = item.kind.shown_text(frame.language).unwrap_or_default();
+                let button = ButtonState {
+                    hover: frame.hover(item.id),
+                    pressed: frame.pressed == Some(item.id),
+                    canvas_height: item.rect[3] * pose.scale,
                 };
-                clipped.rect_filled(rect, 10.0 * layout.scale, fill);
-                if active {
-                    clipped.rect_stroke(
-                        rect.shrink(1.0),
-                        10.0 * layout.scale,
-                        egui::Stroke::new(2.0 * layout.scale.max(0.5), lighter(*color, 0.0)),
-                        egui::StrokeKind::Inside,
-                    );
-                }
-                clipped.text(
-                    rect.center(),
-                    egui::Align2::CENTER_CENTER,
-                    text,
-                    egui::FontId::proportional((size * layout.scale * layout.text_scale).max(1.0)),
-                    rgb(*color),
+                let style = TextStyle {
+                    size: size * scale * layout.text_scale,
+                    color: *color,
+                    align: Align::Center,
+                    look: &look.text,
+                    scale,
+                    opacity: pose.opacity,
+                    reveal: pose.reveal,
+                    glow: 0.0,
+                };
+                paint_button(
+                    painter, textures, rect, turn, *fill, look, &button, &pose, style, text,
                 );
             }
         }
     }
+}
+
+struct TextStyle<'a> {
+    size: f32,
+    color: [u8; 3],
+    align: Align,
+    look: &'a TextLook,
+    scale: f32,
+    opacity: f32,
+    reveal: f32,
+    glow: f32,
+}
+
+fn paint_text(
+    painter: &egui::Painter,
+    text: &str,
+    rect: egui::Rect,
+    turn: draw::Turn,
+    style: &TextStyle,
+) {
+    if text.is_empty() || style.size < 0.5 {
+        return;
+    }
+    let font = egui::FontId::proportional(style.size);
+    let layout = |text: String| {
+        painter.layout(
+            text,
+            font.clone(),
+            egui::Color32::WHITE,
+            rect.width().max(1.0),
+        )
+    };
+    let full = layout(text.to_string());
+    let x = match style.align {
+        Align::Left => rect.left(),
+        Align::Center => rect.center().x - full.size().x * 0.5,
+        Align::Right => rect.right() - full.size().x,
+    };
+    let top_left = egui::pos2(x, rect.center().y - full.size().y * 0.5);
+    let galley = if style.reveal >= 1.0 {
+        full
+    } else {
+        let count = text.chars().count();
+        let shown = ((count as f32) * style.reveal).ceil() as usize;
+        if shown == 0 {
+            return;
+        }
+        layout(text.chars().take(shown).collect())
+    };
+    let look = style.look;
+    let s = style.scale;
+    let o = style.opacity;
+    let put = |delta: egui::Vec2, color: egui::Color32| {
+        draw::galley(painter, &galley, top_left + delta, turn, color);
+    };
+    if look.shadow.enabled {
+        let offset = egui::vec2(look.shadow.offset[0], look.shadow.offset[1]) * s;
+        let soft = look.shadow.softness * s * 0.5;
+        let steps = if soft >= 1.0 { 8 } else { 1 };
+        let alpha = o * look.shadow.opacity / steps as f32 * if steps > 1 { 2.0 } else { 1.0 };
+        for delta in draw::ring(steps, soft) {
+            put(
+                offset + delta,
+                draw::rgba(look.shadow.color, alpha.min(1.0)),
+            );
+        }
+    }
+    let glow = look.glow.max(style.glow * 12.0) * s;
+    if glow >= 0.5 {
+        let strength = if look.glow > 0.0 { 1.0 } else { style.glow };
+        for radius in [glow, glow * 0.5] {
+            for delta in draw::ring(12, radius) {
+                put(delta, draw::rgba(look.glow_color, 0.12 * strength * o));
+            }
+        }
+    }
+    let depth = look.depth * s;
+    if depth >= 0.5 {
+        let [dx, dy] = look.depth_step();
+        let steps = depth.ceil().min(48.0) as usize;
+        for i in (1..=steps).rev() {
+            let t = i as f32 / steps as f32;
+            let color = darker(look.depth_color, 0.35 * t);
+            put(egui::vec2(dx, dy) * depth * t, draw::rgba(color, o));
+        }
+    }
+    let outline = look.outline * s;
+    if outline >= 0.5 {
+        for delta in draw::ring(12, outline) {
+            put(delta, draw::rgba(look.outline_color, o));
+        }
+    }
+    if look.highlight {
+        let [dx, dy] = look.depth_step();
+        let lift = s.max(1.0);
+        put(
+            egui::vec2(-dx, -dy) * lift,
+            draw::rgba(lighter(style.color, 0.55), o),
+        );
+    }
+    put(egui::Vec2::ZERO, draw::rgba(style.color, o));
+}
+
+struct ButtonState {
+    hover: f32,
+    pressed: bool,
+    canvas_height: f32,
+}
+
+#[allow(clippy::too_many_arguments)]
+fn paint_button(
+    painter: &egui::Painter,
+    textures: &Textures,
+    rect: egui::Rect,
+    turn: draw::Turn,
+    fill: [u8; 3],
+    look: &ButtonLook,
+    state: &ButtonState,
+    pose: &Pose2,
+    mut text_style: TextStyle,
+    text: &str,
+) {
+    let s = text_style.scale;
+    let o = text_style.opacity;
+    let hover = state.hover.clamp(0.0, 1.0);
+    let mut rect = rect;
+    let mut shadow_lift = 0.0;
+    match look.hover {
+        HoverEffect::Grow => rect = rect.scale_from_center(1.0 + 0.06 * hover),
+        HoverEffect::Lift => {
+            rect = rect.translate(egui::vec2(0.0, -4.0 * s * hover));
+            shadow_lift = 4.0 * hover;
+        }
+        HoverEffect::None | HoverEffect::Glow => {}
+    }
+    let bevel = if look.shape == ButtonShape::Beveled {
+        look.bevel.max(0.0) * s
+    } else {
+        0.0
+    };
+    let mut face = rect;
+    if state.pressed {
+        let push = if bevel > 0.0 { bevel } else { 2.0 * s };
+        face = face.translate(egui::vec2(0.0, push));
+    }
+    let radius = look.shape.radius(look.radius, state.canvas_height) * s;
+    let mut top = draw::mix(fill, look.hover_fill.unwrap_or(lighter(fill, 0.18)), hover);
+    if state.pressed {
+        top = look.press_fill.unwrap_or(darker(fill, 0.15));
+    }
+    let bottom = match look.gradient {
+        Some(second) => draw::mix(
+            second,
+            look.hover_fill.map_or(lighter(second, 0.18), |_| top),
+            hover,
+        ),
+        None if look.shape == ButtonShape::Beveled => darker(top, 0.12),
+        None => top,
+    };
+    if look.shadow.enabled {
+        let shadow = look.shadow;
+        let offset = egui::vec2(shadow.offset[0], shadow.offset[1] + shadow_lift) * s;
+        draw::soft(
+            painter,
+            rect.translate(offset + egui::vec2(0.0, bevel)),
+            radius,
+            turn,
+            shadow.softness * s,
+            shadow.color,
+            shadow.opacity * o,
+        );
+    }
+    let glow = pose.glow.max(if look.hover == HoverEffect::Glow {
+        hover
+    } else {
+        0.0
+    });
+    if glow > 0.01 {
+        draw::soft(
+            painter,
+            face,
+            radius,
+            turn,
+            14.0 * s,
+            lighter(fill, 0.5),
+            0.6 * glow * o,
+        );
+    }
+    let image = look.image.as_ref().and_then(|name| textures.get(name));
+    match image {
+        Some((id, size)) => {
+            let shade = if state.pressed { 200 } else { 255 };
+            let tint = egui::Color32::from_gray(shade).gamma_multiply(o);
+            draw::nine_slice(
+                painter,
+                (*id, egui::vec2(size.x, size.y)),
+                face,
+                (look.slice * s, look.slice),
+                turn,
+                tint,
+            );
+        }
+        None if look.shape == ButtonShape::Outline => {
+            if hover > 0.0 || state.pressed {
+                let wash = draw::rgba(top, 0.25 * hover.max(state.pressed as u8 as f32) * o);
+                draw::fill(painter, face, radius, turn, wash, wash);
+            }
+            let width = look.border.max(2.0) * s;
+            let color = if look.border > 0.0 {
+                look.border_color
+            } else {
+                fill
+            };
+            draw::stroke(painter, face, radius, turn, width, draw::rgba(color, o));
+        }
+        None => {
+            if bevel > 0.0 && !state.pressed {
+                let side = draw::rgba(darker(fill, 0.4), o);
+                draw::fill(
+                    painter,
+                    face.translate(egui::vec2(0.0, bevel)),
+                    radius,
+                    turn,
+                    side,
+                    side,
+                );
+            }
+            draw::fill(
+                painter,
+                face,
+                radius,
+                turn,
+                draw::rgba(top, o),
+                draw::rgba(bottom, o),
+            );
+            if look.border > 0.0 {
+                let width = look.border * s;
+                draw::stroke(
+                    painter,
+                    face,
+                    radius,
+                    turn,
+                    width,
+                    draw::rgba(look.border_color, o),
+                );
+            }
+        }
+    }
+    if let Some(hover_text) = look.hover_text {
+        text_style.color = draw::mix(text_style.color, hover_text, hover);
+    }
+    paint_text(painter, text, face, turn, &text_style);
 }
 
 pub fn fade(painter: &egui::Painter, alpha: f32) {
@@ -205,6 +486,7 @@ pub fn strator_screen() -> Screen {
             size: 88.0,
             color: [240, 242, 248],
             align: Align::Center,
+            look: TextLook::default(),
         },
     );
     screen
@@ -220,8 +502,7 @@ pub fn paint_strator(painter: &egui::Painter, layout: &Layout) {
         &plain,
         &strator_screen(),
         &Textures::new(),
-        None,
-        None,
+        &Frame::default(),
     );
     let center = layout.canvas.min + egui::vec2(CANVAS_WIDTH * 0.5, 250.0) * layout.scale;
     let layers = [

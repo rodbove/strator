@@ -75,17 +75,31 @@ Each screen has a `name`, a `background` color, a list of `items`, a `duration` 
 The `skip` rule is `{"rule": "any"}`, `{"rule": "after", "seconds": 1.5}` or `{"rule": "never"}`.
 
 All screens use a canvas of 1280 × 720 units.
-Each item has an `id`, a `rect` with `[x, y, width, height]` on the canvas, and a `kind`:
+Each item has an `id`, a `rect` with `[x, y, width, height]` on the canvas, a `kind` and an optional `animation`:
 
 | Kind | Fields |
 | --- | --- |
-| `text` | `text`, `translations`, `size`, `color`, `align` (`left`, `center` or `right`) |
+| `text` | `text`, `translations`, `size`, `color`, `align` (`left`, `center` or `right`), `look` |
 | `image` | `asset`, a file name in `assets/` |
-| `button` | `text`, `translations`, `size`, `color`, `fill`, `action` |
+| `button` | `text`, `translations`, `size`, `color`, `fill`, `action`, `look` |
 
 A button `action` is `{"do": "start"}`, `{"do": "scene", "scene": "Level 2"}`, `{"do": "settings"}` or `{"do": "quit"}`.
 The `translations` field has one text for each language code, for example `{"pt-BR": "Iniciar"}`.
 The field is not there when the item has no translations.
+
+The `look` and `animation` fields are not there when they have the default values.
+
+| Field | Content |
+| --- | --- |
+| Text `look` | `depth`, `depth_angle`, `depth_color`, `highlight`, `outline`, `outline_color`, `glow`, `glow_color`, `shadow` |
+| Button `look` | `shape` (`flat`, `rounded`, `pill`, `outline` or `beveled`), `radius`, `border`, `border_color`, `gradient`, `bevel`, `shadow`, `hover` (`none`, `grow`, `lift` or `glow`), `hover_fill`, `hover_text`, `press_fill`, `image`, `slice`, `text` (a text look) |
+| `shadow` | `enabled`, `offset`, `softness`, `color`, `opacity` |
+| `animation` | `entrance`, `loop` and `timeline` |
+| `entrance` | `kind`, `delay`, `duration`, `ease` |
+| `loop` | `kind`, `period`, `amount` |
+| `timeline` | `keys` and `repeat`. Each key has `time`, `offset`, `scale`, `rotation`, `opacity` and `ease`. |
+
+An `ease` is `linear`, `smooth`, `out`, `back` or `bounce`.
 
 ### Game settings
 

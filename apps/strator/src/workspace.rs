@@ -130,6 +130,8 @@ pub struct StartupEdit {
     pub item: Option<u64>,
     pub drag: Option<ItemDrag>,
     pub language: Option<String>,
+    pub preview: Option<f32>,
+    pub playing: bool,
 }
 
 #[derive(Debug, Clone)]
@@ -756,6 +758,8 @@ impl<S: SceneDoc> Workspace<S> {
             screen,
             item,
             drag: edit.drag.filter(|_| item.is_some()),
+            preview: edit.preview.filter(|_| screen == edit.screen),
+            playing: edit.playing && screen == edit.screen,
             language: edit.language.filter(|code| {
                 self.startup
                     .settings

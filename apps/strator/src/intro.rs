@@ -1,3 +1,5 @@
+use std::collections::HashMap;
+
 use bevy::prelude::*;
 use bevy_egui::{EguiContexts, EguiPrimaryContextPass, egui};
 use strator_project::{ButtonAction, ItemKind, Screen};
@@ -5,7 +7,7 @@ use strator_project::{ButtonAction, ItemKind, Screen};
 use crate::AppState;
 use crate::images::ImageCache;
 use crate::options::{self, GameRun, PanelButton, PlayerStore};
-use crate::startup_view::{self, Layout};
+use crate::startup_view::{self, Frame, Layout};
 use crate::workspace::{SceneDoc, Workspace};
 
 #[derive(Debug, Clone)]
@@ -22,6 +24,8 @@ pub struct IntroRun {
     time: f32,
     focus: Option<u64>,
     settings_open: bool,
+    hover: HashMap<u64, f32>,
+    press: Option<(u64, f32)>,
 }
 
 impl IntroRun {
@@ -32,12 +36,17 @@ impl IntroRun {
             time: 0.0,
             focus: None,
             settings_open: false,
+            hover: HashMap::new(),
+            press: None,
         }
     }
 }
 
 #[derive(Resource, Debug, Clone, Default)]
 pub struct PlayChoice(pub Option<String>);
+
+const HOVER_SPEED: f32 = 12.0;
+const PRESS_TIME: f32 = 0.12;
 
 pub fn plugin(app: &mut App) {
     app.add_systems(
@@ -114,6 +123,7 @@ pub fn menu_only(commands: &mut Commands, menu: Screen) {
 }
 
 struct Pressed {
+    held: bool,
     escape: bool,
     stop: bool,
     any: bool,
@@ -127,6 +137,7 @@ fn read_input(ctx: &egui::Context) -> Pressed {
     ctx.input(|i| {
         let key = |k| i.key_pressed(k);
         Pressed {
+            held: i.pointer.primary_down(),
             escape: key(egui::Key::Escape),
             stop: key(egui::Key::F6),
             any: i.events.iter().any(|e| {
@@ -189,7 +200,8 @@ fn intro_ui(
         next.set(AppState::Play);
         return Ok(());
     };
-    run.time += time.delta_secs().min(0.1);
+    let delta = time.delta_secs().min(0.1);
+    run.time += delta;
     let area = ctx.viewport_rect();
     let mut layout = Layout::fit(area);
     layout.text_scale = store.current.text_scale;
@@ -205,7 +217,14 @@ fn intro_ui(
             };
             match stage {
                 Stage::Strator => startup_view::paint_strator(&painter, &layout),
-                _ => startup_view::paint(&painter, &layout, &screen, &textures, None, language),
+                _ => {
+                    let frame = Frame {
+                        time: Some(run.time),
+                        language,
+                        ..Frame::default()
+                    };
+                    startup_view::paint(&painter, &layout, &screen, &textures, &frame);
+                }
             }
             startup_view::fade(&painter, screen.alpha(run.time));
             let skipped = input.any && screen.skip.allowed(run.time);
@@ -236,10 +255,11 @@ fn intro_ui(
         }
         Stage::Menu(screen) => {
             let buttons: Vec<u64> = screen.buttons().map(|b| b.id).collect();
+            let now = Some(run.time);
             let hovered = ctx.pointer_hover_pos().and_then(|pos| {
                 screen
                     .buttons()
-                    .filter(|b| layout.rect(b.rect).contains(pos))
+                    .filter(|b| startup_view::item_area(&layout, b, now).contains(pos))
                     .last()
                     .map(|b| b.id)
             });
@@ -263,12 +283,39 @@ fn intro_ui(
             if input.up {
                 run.focus = step(run.focus, -1);
             }
+            for id in &buttons {
+                let target = if run.focus == Some(*id) { 1.0 } else { 0.0 };
+                let value = run.hover.entry(*id).or_insert(0.0);
+                *value += (target - *value) * (delta * HOVER_SPEED).min(1.0);
+            }
+            if run.press.is_none() {
+                let clicked = input.click.and(hovered);
+                let confirmed = if input.confirm { run.focus } else { None };
+                if let Some(id) = clicked.or(confirmed) {
+                    run.press = Some((id, PRESS_TIME));
+                }
+            }
+            let held = hovered.filter(|_| input.held);
+            let frame = Frame {
+                time: now,
+                hover: Some(&run.hover),
+                pressed: run.press.map(|(id, _)| id).or(held),
+                language,
+            };
             let fade_in = (run.time / screen.fade.max(0.001)).clamp(0.0, 1.0);
-            startup_view::paint(&painter, &layout, screen, &textures, run.focus, language);
+            startup_view::paint(&painter, &layout, screen, &textures, &frame);
             startup_view::fade(&painter, fade_in);
-            let clicked = input.click.and(hovered);
-            let pressed = if input.confirm { run.focus } else { None };
-            if let Some(id) = clicked.or(pressed)
+            let released = match &mut run.press {
+                Some((id, left)) => {
+                    *left -= delta;
+                    (*left <= 0.0).then_some(*id)
+                }
+                None => None,
+            };
+            if released.is_some() {
+                run.press = None;
+            }
+            if let Some(id) = released
                 && let Some(ItemKind::Button { action, .. }) = screen.get(id).map(|b| &b.kind)
             {
                 match action {

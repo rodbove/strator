@@ -34,6 +34,8 @@ pub fn toggle<S: SceneDoc>(ui: &mut egui::Ui, ws: &mut Workspace<S>) {
                 item: None,
                 drag: None,
                 language: None,
+                preview: None,
+                playing: false,
             })
         };
     }
@@ -219,10 +221,65 @@ pub fn view<S: SceneDoc>(
             ));
         }
     });
+    if let Some(screen) = ws.screen(edit.screen) {
+        let length = match edit.screen {
+            ScreenRef::Menu => screen.animation_length().max(1.0),
+            _ => screen.duration.max(0.1),
+        };
+        preview_bar(ui, &mut edit, length);
+    }
     let area = ui.available_rect_before_wrap().shrink(12.0);
     let layout = Layout::fit(area);
     canvas(ui, ws, &mut edit, &layout, textures);
     ws.startup_edit = Some(edit);
+}
+
+fn preview_bar(ui: &mut egui::Ui, edit: &mut StartupEdit, length: f32) {
+    if edit.playing {
+        let dt = ui.input(|i| i.stable_dt).min(0.1);
+        let time = edit.preview.unwrap_or(0.0) + dt;
+        edit.preview = Some(if time > length { 0.0 } else { time });
+        ui.ctx().request_repaint();
+    }
+    ui.horizontal(|ui| {
+        ui.add_space(6.0);
+        let icon = if edit.playing { "⏸" } else { "▶" };
+        let hint = if edit.playing {
+            t("pause_preview")
+        } else {
+            t("play_preview")
+        };
+        if ui.button(icon).on_hover_text(hint).clicked() {
+            edit.playing = !edit.playing;
+            if edit.playing && edit.preview.is_none_or(|p| p >= length) {
+                edit.preview = Some(0.0);
+            }
+        }
+        if ui
+            .add_enabled(edit.preview.is_some(), egui::Button::new("⏹"))
+            .on_hover_text(t("stop_preview"))
+            .clicked()
+        {
+            edit.playing = false;
+            edit.preview = None;
+        }
+        let mut time = edit.preview.unwrap_or(length);
+        let slider = egui::Slider::new(&mut time, 0.0..=length)
+            .suffix(" s")
+            .max_decimals(2)
+            .trailing_fill(true);
+        if ui
+            .add(slider)
+            .on_hover_text(t("preview_time_hint"))
+            .changed()
+        {
+            edit.preview = Some(time);
+            edit.playing = false;
+        }
+        if edit.preview.is_none() {
+            ui.weak(t("preview_rest"));
+        }
+    });
 }
 
 fn image_rect(textures: &Textures, asset: &str) -> [f32; 4] {
@@ -391,14 +448,26 @@ fn canvas<S: SceneDoc>(
     if response.drag_stopped() {
         edit.drag = None;
     }
-    startup_view::paint(
-        &painter,
-        layout,
-        screen,
-        textures,
-        None,
-        language.as_deref(),
-    );
+    let hover: std::collections::HashMap<u64, f32> = ui
+        .ctx()
+        .pointer_hover_pos()
+        .filter(|_| edit.preview.is_some() && edit.drag.is_none())
+        .and_then(|pos| {
+            screen
+                .buttons()
+                .filter(|b| startup_view::item_area(layout, b, edit.preview).contains(pos))
+                .last()
+                .map(|b| (b.id, 1.0))
+        })
+        .into_iter()
+        .collect();
+    let frame = startup_view::Frame {
+        time: edit.preview,
+        hover: Some(&hover),
+        pressed: None,
+        language: language.as_deref(),
+    };
+    startup_view::paint(&painter, layout, screen, textures, &frame);
     if guide {
         let x = layout.canvas.center().x;
         painter.line_segment(
@@ -579,6 +648,14 @@ pub fn inspector<S: SceneDoc>(ui: &mut egui::Ui, ws: &mut Workspace<S>) {
     if let Some(item) = edit.item.and_then(|id| screen.get_mut(id)) {
         ui.separator();
         item_editor(ui, item, &scenes, &assets, language.as_deref());
+        match &mut item.kind {
+            ItemKind::Text { look, .. } => super::effects::text_look(ui, look),
+            ItemKind::Button { look, fill, .. } => {
+                super::effects::button_look(ui, look, *fill, &assets)
+            }
+            ItemKind::Image { .. } => {}
+        }
+        super::effects::animation(ui, &mut item.animation, &mut edit.preview);
         ui.horizontal_wrapped(|ui| {
             if ui.button(t("bring_forward")).clicked() {
                 item_action = Some(ItemAction::Order(1));
@@ -728,6 +805,7 @@ fn item_editor(
                     size,
                     color,
                     align,
+                    ..
                 } => {
                     ui.label(t("text"));
                     text_field(ui, text, translations, language, true);
@@ -764,6 +842,7 @@ fn item_editor(
                     color,
                     fill,
                     action,
+                    ..
                 } => {
                     ui.label(t("text"));
                     text_field(ui, text, translations, language, false);

@@ -4,6 +4,7 @@ use strator_library::character::CharacterLook;
 use strator_project::{Entity3d, EntityKind, MAX_TILE_HEIGHT, MODEL_SIZE, Movement, TileMaterial};
 
 use super::canvas::{Canvas3d, Target};
+use super::game_ui;
 use super::motion_ui;
 use super::{Brush, Tool3d, Workspace3d};
 use crate::AppState;
@@ -41,7 +42,7 @@ fn editor_ui(
     mut view: ResMut<IsoView>,
     mut cache: ResMut<ImageCache>,
     mut images: ResMut<Assets<Image>>,
-    canvas: Res<Canvas3d>,
+    mut canvas: ResMut<Canvas3d>,
     preview: Res<ModelPreview>,
     mut next: ResMut<NextState<AppState>>,
     mut commands: Commands,
@@ -95,7 +96,7 @@ fn editor_ui(
                 if ws.startup_edit.is_some() {
                     startup::inspector(ui, ws);
                 } else {
-                    inspector(ui, ws, &mut brush, &show);
+                    inspector(ui, ws, &mut brush, &show, &mut canvas.pick_path);
                 }
             });
         });
@@ -295,6 +296,37 @@ fn entities_section(
                     ws.add_entity(Entity3d::player(at));
                     ui.close();
                 }
+                if ui
+                    .button(t("pickup"))
+                    .on_hover_text(t("pickup_hint"))
+                    .clicked()
+                {
+                    let size = Vec3::splat(strator_project::PICKUP_SIZE);
+                    let at = spawn_point(ws, view, size);
+                    ws.add_entity(Entity3d::pickup(at));
+                    ui.close();
+                }
+                if ui
+                    .button(t("rival"))
+                    .on_hover_text(t("rival_hint"))
+                    .clicked()
+                {
+                    let mut look = CharacterLook::default();
+                    look.top.color = [170, 50, 50];
+                    let at = spawn_point(ws, view, MODEL_SIZE);
+                    ws.add_entity(Entity3d::rival(at, look));
+                    ui.close();
+                }
+                if ui
+                    .button(t("trigger"))
+                    .on_hover_text(t("trigger_hint"))
+                    .clicked()
+                {
+                    let size = Vec3::new(1.0, 2.0, 1.0);
+                    let at = spawn_point(ws, view, size);
+                    ws.add_entity(Entity3d::trigger(at, &t("trigger_default_text")));
+                    ui.close();
+                }
                 ui.separator();
                 ui.menu_button(t("character"), |ui| {
                     action = library::character_menu(ui, ws);
@@ -311,7 +343,7 @@ fn entities_section(
     ui.weak(tf("tile_count", &[("count", &ws.scene.tiles.len())]));
     let mut clicked = None;
     for entity in ws.scene.entities.iter().rev() {
-        let text = format!("{}  ·  {}", entity.name, i18n::kind(&entity.kind));
+        let text = format!("{}  ·  {}", entity.name, game_ui::kind_label(entity));
         if ui
             .selectable_label(ws.selected == Some(entity.id), text)
             .clicked()
@@ -326,7 +358,13 @@ fn entities_section(
     action
 }
 
-fn inspector(ui: &mut egui::Ui, ws: &mut Workspace3d, brush: &mut Brush, show: library::ShowLook) {
+fn inspector(
+    ui: &mut egui::Ui,
+    ws: &mut Workspace3d,
+    brush: &mut Brush,
+    show: library::ShowLook,
+    pick_path: &mut Option<u64>,
+) {
     if ws.current.is_none() {
         ui.strong(t("inspector"));
         ui.weak(t("nothing_selected"));
@@ -340,8 +378,10 @@ fn inspector(ui: &mut egui::Ui, ws: &mut Workspace3d, brush: &mut Brush, show: l
         scene_settings(ui, ws);
         return;
     };
+    let items = ws.scene.items();
+    let languages = ws.startup.settings.languages.clone();
     let entity = ws.scene.get_mut(id).expect("selected entity exists");
-    ui.strong(format!("{} #{}", i18n::kind(&entity.kind), entity.id));
+    ui.strong(format!("{} #{}", game_ui::kind_label(entity), entity.id));
     ui.add_space(4.0);
     egui::Grid::new("inspector3d")
         .num_columns(2)
@@ -351,7 +391,7 @@ fn inspector(ui: &mut egui::Ui, ws: &mut Workspace3d, brush: &mut Brush, show: l
             ui.text_edit_singleline(&mut entity.name);
             ui.end_row();
 
-            if !matches!(entity.kind, EntityKind::Player(_)) {
+            if !matches!(entity.kind, EntityKind::Player(_)) && entity.role.is_none() {
                 ui.label(t("type"));
                 let mut solid = entity.kind == EntityKind::Block;
                 egui::ComboBox::from_id_salt("kind3d")
@@ -397,11 +437,13 @@ fn inspector(ui: &mut egui::Ui, ws: &mut Workspace3d, brush: &mut Brush, show: l
             });
             ui.end_row();
 
-            if entity.character.is_none() {
+            if entity.character.is_none() && !entity.is_trigger() {
                 ui.label(t("color"));
                 shared::color_edit(ui, &mut entity.color);
                 ui.end_row();
             }
+
+            game_ui::role_rows(ui, entity, &items, pick_path, &languages);
 
             if let EntityKind::Player(settings) = &mut entity.kind {
                 ui.label(t("speed"));
@@ -506,6 +548,8 @@ fn scene_settings(ui: &mut egui::Ui, ws: &mut Workspace3d) {
                 });
             ui.end_row();
         });
+    ui.add_space(8.0);
+    game_ui::rules_section(ui, &mut ws.scene);
     ui.add_space(8.0);
     ui.weak(t("select_an_entity_to_edit_it"));
     ui.weak(t("q_and_e_rotate_the_view_middle_or_right"));

@@ -44,6 +44,7 @@ pub enum ButtonAction {
     Start,
     Scene(String),
     Settings,
+    Menu,
     Quit,
 }
 
@@ -233,6 +234,25 @@ impl Screen {
         screen
     }
 
+    pub fn end(name: &str, title: &str, again: &str, menu: &str, quit: &str) -> Self {
+        let mut screen = Self::splash(name, title);
+        screen.items[0].rect = centered(900.0, 120.0, 220.0);
+        for (index, (text, action)) in [
+            (again, ButtonAction::Start),
+            (menu, ButtonAction::Menu),
+            (quit, ButtonAction::Quit),
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            screen.add(
+                centered(320.0, 72.0, 380.0 + 90.0 * index as f32),
+                ItemKind::button(text, action),
+            );
+        }
+        screen
+    }
+
     pub fn next_id(&self) -> u64 {
         self.items.iter().map(|i| i.id).max().unwrap_or(0) + 1
     }
@@ -335,6 +355,10 @@ pub struct Startup {
     pub splashes: Vec<Screen>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub menu: Option<Screen>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub win: Option<Screen>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub lose: Option<Screen>,
     #[serde(default)]
     pub play_test: PlayTest,
     #[serde(default)]
@@ -342,8 +366,20 @@ pub struct Startup {
 }
 
 impl Startup {
+    pub fn screens(&self) -> impl Iterator<Item = &Screen> {
+        self.splashes
+            .iter()
+            .chain(self.menu.iter())
+            .chain(self.win.iter())
+            .chain(self.lose.iter())
+    }
+
     pub fn screens_mut(&mut self) -> impl Iterator<Item = &mut Screen> {
-        self.splashes.iter_mut().chain(self.menu.iter_mut())
+        self.splashes
+            .iter_mut()
+            .chain(self.menu.iter_mut())
+            .chain(self.win.iter_mut())
+            .chain(self.lose.iter_mut())
     }
 
     fn items_mut(&mut self) -> impl Iterator<Item = &mut Item> {
@@ -351,9 +387,7 @@ impl Startup {
     }
 
     pub fn uses_asset(&self, asset: &str) -> bool {
-        self.splashes
-            .iter()
-            .chain(self.menu.iter())
+        self.screens()
             .flat_map(|s| s.items.iter())
             .any(|i| i.kind.asset() == Some(asset))
     }
@@ -427,6 +461,8 @@ mod tests {
         Startup {
             splashes: vec![Screen::splash("Logo", "Studio")],
             menu: Some(menu),
+            win: Some(Screen::end("Win", "You made it", "Again", "Menu", "Quit")),
+            lose: None,
             play_test: PlayTest::default(),
             settings: GameSettings::default(),
         }

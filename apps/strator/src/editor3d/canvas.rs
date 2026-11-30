@@ -3,7 +3,7 @@ use bevy::input::mouse::{AccumulatedMouseMotion, AccumulatedMouseScroll};
 use bevy::prelude::*;
 use bevy::window::PrimaryWindow;
 use strator_physics3d::Aabb;
-use strator_project::{Entity3d, Scene3d, Tile};
+use strator_project::{Entity3d, Rival, RivalMove, Role, Scene3d, Tile};
 
 use super::{Brush, Tool3d, Workspace3d};
 use crate::AppState;
@@ -13,6 +13,9 @@ use crate::view::UiArea;
 
 const SELECT: Color = Color::srgb(1.0, 0.82, 0.25);
 const HOVER: Color = Color::srgba(1.0, 1.0, 1.0, 0.7);
+const PATH: Color = Color::srgb(0.35, 0.85, 1.0);
+const SIGHT: Color = Color::srgba(1.0, 0.35, 0.3, 0.8);
+const TRIGGER: Color = Color::srgb(0.75, 0.5, 1.0);
 
 #[derive(Component)]
 pub struct Canvas3dEntity;
@@ -67,6 +70,7 @@ pub struct Canvas3d {
     drag: Option<Drag>,
     pub hover: Option<Target>,
     framed: Option<String>,
+    pub pick_path: Option<u64>,
 }
 
 pub fn plugin(app: &mut App) {
@@ -263,6 +267,9 @@ fn shortcuts(
     if pressed(KeyCode::Delete) || pressed(KeyCode::Backspace) {
         workspace.delete_selected();
     }
+    if pressed(KeyCode::Escape) && canvas.pick_path.take().is_some() {
+        return;
+    }
     if pressed(KeyCode::Escape) {
         canvas.drag = None;
         workspace.selected = None;
@@ -354,6 +361,20 @@ fn pointer(
         .flatten();
     canvas.hover = hover;
 
+    if let Some(id) = canvas.pick_path
+        && workspace.selected != Some(id)
+    {
+        canvas.pick_path = None;
+    }
+    if mouse.just_pressed(MouseButton::Left)
+        && inside
+        && let Some(id) = canvas.pick_path
+    {
+        if let Some(target) = hover {
+            add_patrol_point(&mut workspace, id, target.cell());
+        }
+        return;
+    }
     if mouse.just_pressed(MouseButton::Left) && inside && workspace.current.is_some() {
         canvas.drag = begin(&mut workspace, hover, ray, *brush);
     }
@@ -442,6 +463,14 @@ fn update(
         }
         Drag::Paint => paint(workspace, hover, brush),
         Drag::Erase => erase(workspace, hover),
+    }
+}
+
+fn add_patrol_point(workspace: &mut Workspace3d, id: u64, (x, z): (i32, i32)) {
+    if let Some(Role::Rival(rival)) = workspace.scene.get_mut(id).and_then(|e| e.role.as_mut())
+        && rival.path.last() != Some(&[x, z])
+    {
+        rival.path.push([x, z]);
     }
 }
 
@@ -538,6 +567,16 @@ pub fn spawn_scene(
         tag(commands, entity, None);
     }
     for entity in &scene.entities {
+        if entity.is_trigger() {
+            let spawned = commands
+                .spawn((
+                    Transform::from_translation(entity.position),
+                    Visibility::default(),
+                ))
+                .id();
+            tag(commands, spawned, Some(entity));
+            continue;
+        }
         let spawned = match &entity.character {
             Some(look) => model::spawn_character(
                 commands,
@@ -563,6 +602,62 @@ pub fn spawn_scene(
     }
 }
 
+fn ground_point(scene: &Scene3d, x: i32, z: i32) -> Vec3 {
+    let top = scene.tile(x, z).map_or(0.0, |t| t.top());
+    Vec3::new(x as f32 + 0.5, top + 0.05, z as f32 + 0.5)
+}
+
+fn flat_circle(gizmos: &mut Gizmos, center: Vec3, radius: f32, color: Color) {
+    gizmos.circle(
+        Isometry3d::new(center, Quat::from_rotation_x(-std::f32::consts::FRAC_PI_2)),
+        radius,
+        color,
+    );
+}
+
+fn rival_overlay(gizmos: &mut Gizmos, scene: &Scene3d, entity: &Entity3d, rival: &Rival) {
+    let feet = Vec3::new(entity.position.x, entity.min().y + 0.05, entity.position.z);
+    if rival.chase {
+        flat_circle(gizmos, feet, rival.sight, SIGHT);
+    }
+    match rival.moves {
+        RivalMove::Wander => {
+            let r = rival.wander as f32;
+            let center = Vec3::new(
+                entity.position.x.floor() + 0.5,
+                feet.y,
+                entity.position.z.floor() + 0.5,
+            );
+            gizmos.cube(
+                Transform::from_translation(center).with_scale(Vec3::new(
+                    2.0 * r + 1.0,
+                    0.02,
+                    2.0 * r + 1.0,
+                )),
+                PATH,
+            );
+        }
+        RivalMove::Patrol => {
+            let mut points: Vec<Vec3> = rival
+                .path
+                .iter()
+                .map(|[x, z]| ground_point(scene, *x, *z))
+                .collect();
+            if points.len() == 1 {
+                points.insert(0, feet);
+            }
+            for point in &points {
+                flat_circle(gizmos, *point, 0.2, PATH);
+            }
+            if points.len() > 1 {
+                points.push(points[0]);
+                gizmos.linestrip(points, PATH);
+            }
+        }
+        RivalMove::Stand => {}
+    }
+}
+
 fn overlay(mut gizmos: Gizmos, workspace: Res<Workspace3d>, canvas: Res<Canvas3d>) {
     let cube = |gizmos: &mut Gizmos, center: Vec3, size: Vec3, color: Color| {
         gizmos.cube(
@@ -570,8 +665,25 @@ fn overlay(mut gizmos: Gizmos, workspace: Res<Workspace3d>, canvas: Res<Canvas3d
             color,
         );
     };
+    for entity in workspace
+        .scene
+        .entities
+        .iter()
+        .filter(|e| e.is_trigger() && workspace.selected != Some(e.id))
+    {
+        cube(&mut gizmos, entity.position, entity.size, TRIGGER);
+        let ground = Vec3::new(entity.position.x, entity.min().y + 0.03, entity.position.z);
+        gizmos.rect(
+            Isometry3d::new(ground, Quat::from_rotation_x(std::f32::consts::FRAC_PI_2)),
+            Vec2::new(entity.size.x, entity.size.z) * 0.8,
+            TRIGGER,
+        );
+    }
     if let Some(entity) = workspace.selected.and_then(|id| workspace.scene.get(id)) {
         cube(&mut gizmos, entity.position, entity.size, SELECT);
+        if let Some(Role::Rival(rival)) = &entity.role {
+            rival_overlay(&mut gizmos, &workspace.scene, entity, rival);
+        }
     }
     let Some(target) = canvas.hover else { return };
     match workspace.tool {

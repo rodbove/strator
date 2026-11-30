@@ -115,7 +115,15 @@ pub enum ScreenRef {
     Strator,
     Splash(usize),
     Menu,
+    Win,
+    Lose,
     Settings,
+}
+
+impl ScreenRef {
+    pub fn has_buttons(self) -> bool {
+        matches!(self, ScreenRef::Menu | ScreenRef::Win | ScreenRef::Lose)
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -726,6 +734,8 @@ impl<S: SceneDoc> Workspace<S> {
             ScreenRef::Strator | ScreenRef::Settings => None,
             ScreenRef::Splash(index) => self.startup.splashes.get(index),
             ScreenRef::Menu => self.startup.menu.as_ref(),
+            ScreenRef::Win => self.startup.win.as_ref(),
+            ScreenRef::Lose => self.startup.lose.as_ref(),
         }
     }
 
@@ -734,6 +744,8 @@ impl<S: SceneDoc> Workspace<S> {
             ScreenRef::Strator | ScreenRef::Settings => None,
             ScreenRef::Splash(index) => self.startup.splashes.get_mut(index),
             ScreenRef::Menu => self.startup.menu.as_mut(),
+            ScreenRef::Win => self.startup.win.as_mut(),
+            ScreenRef::Lose => self.startup.lose.as_mut(),
         }
     }
 
@@ -749,6 +761,8 @@ impl<S: SceneDoc> Workspace<S> {
                 .checked_sub(1)
                 .map_or(ScreenRef::Strator, ScreenRef::Splash),
             ScreenRef::Menu if self.startup.menu.is_none() => ScreenRef::Strator,
+            ScreenRef::Win if self.startup.win.is_none() => ScreenRef::Strator,
+            ScreenRef::Lose if self.startup.lose.is_none() => ScreenRef::Strator,
             other => other,
         };
         let item = edit

@@ -34,9 +34,7 @@ pub fn textures<'a>(
 
 pub fn used_assets(startup: &Startup) -> Vec<String> {
     let mut names: Vec<String> = startup
-        .splashes
-        .iter()
-        .chain(startup.menu.iter())
+        .screens()
         .flat_map(|s| s.items.iter())
         .filter_map(|i| i.kind.asset().map(str::to_string))
         .collect();

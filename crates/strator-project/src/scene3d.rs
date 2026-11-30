@@ -3,7 +3,7 @@ use serde::{Deserialize, Serialize};
 use strator_library::character::CharacterLook;
 use strator_library::motion::MotionSet;
 
-use crate::{EntityKind, PlayerSettings};
+use crate::{EntityKind, GameRules, PICKUP_SIZE, Pickup, PlayerSettings, Rival, Role, Trigger};
 
 pub const TILE_STEP: f32 = 0.5;
 pub const TILE_BASE: f32 = -0.5;
@@ -117,6 +117,8 @@ pub struct Scene3d {
     pub movement: Movement,
     pub tiles: Vec<Tile>,
     pub entities: Vec<Entity3d>,
+    #[serde(default, skip_serializing_if = "GameRules::is_default")]
+    pub rules: GameRules,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -131,6 +133,8 @@ pub struct Entity3d {
     #[serde(default, skip_serializing_if = "MotionSet::is_default")]
     pub motions: MotionSet,
     pub kind: EntityKind,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub role: Option<Role>,
 }
 
 impl Default for Scene3d {
@@ -141,6 +145,7 @@ impl Default for Scene3d {
             movement: Movement::Both,
             tiles: Vec::new(),
             entities: Vec::new(),
+            rules: GameRules::default(),
         }
     }
 }
@@ -224,7 +229,12 @@ impl Scene3d {
 
     pub fn remove(&mut self, id: u64) -> Option<Entity3d> {
         let index = self.entities.iter().position(|e| e.id == id)?;
+        self.rules.forget_entity(id);
         Some(self.entities.remove(index))
+    }
+
+    pub fn items(&self) -> Vec<String> {
+        crate::item_names(self.entities.iter().filter_map(|e| e.role.as_ref()))
     }
 
     pub fn player(&self) -> Option<&Entity3d> {
@@ -245,6 +255,7 @@ impl Entity3d {
             character: None,
             motions: MotionSet::default(),
             kind: EntityKind::Block,
+            role: None,
         }
     }
 
@@ -258,6 +269,7 @@ impl Entity3d {
             character: Some(CharacterLook::default()),
             motions: MotionSet::default(),
             kind: EntityKind::Player(PlayerSettings::default_3d()),
+            role: None,
         }
     }
 
@@ -271,7 +283,50 @@ impl Entity3d {
             character: Some(look),
             motions: MotionSet::default(),
             kind: EntityKind::Decor,
+            role: None,
         }
+    }
+
+    pub fn rival(position: Vec3, look: CharacterLook) -> Self {
+        Self {
+            name: "Rival".into(),
+            role: Some(Role::Rival(Rival::default())),
+            ..Self::npc(position, look)
+        }
+    }
+
+    pub fn pickup(position: Vec3) -> Self {
+        Self {
+            id: 0,
+            name: "Supplies".into(),
+            position,
+            size: Vec3::splat(PICKUP_SIZE),
+            color: [0.95, 0.78, 0.25],
+            character: None,
+            motions: MotionSet::default(),
+            kind: EntityKind::Decor,
+            role: Some(Role::Pickup(Pickup::default())),
+        }
+    }
+
+    pub fn trigger(position: Vec3, text: &str) -> Self {
+        let mut trigger = Trigger::default();
+        trigger.message.text = text.to_string();
+        Self {
+            id: 0,
+            name: "Trigger".into(),
+            position,
+            size: Vec3::new(1.0, 2.0, 1.0),
+            color: [0.65, 0.45, 0.95],
+            character: None,
+            motions: MotionSet::default(),
+            kind: EntityKind::Decor,
+            role: Some(Role::Trigger(trigger)),
+        }
+    }
+
+    pub fn is_trigger(&self) -> bool {
+        matches!(self.role, Some(Role::Trigger(_)))
     }
 
     pub fn min(&self) -> Vec3 {

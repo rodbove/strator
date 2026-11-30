@@ -33,6 +33,16 @@ The `kind` is `block`, `decor` or `player`.
 A character entity also has a `character` field with its look.
 A 3D character entity can also have a `motions` field.
 The field tells which movement the character plays for each state.
+A 3D game entity has a `role` field. See [3D game rules](../guide/game-rules-3d.md).
+A pickup role is `{"role": "pickup", "item": "Supplies", "amount": 1, "heal": 0}`.
+A rival role has `moves` (`stand`, `wander` or `patrol`), `speed`, `wander`, `path` (a list of `[x, z]` tiles), `chase`, `sight`, `chase_speed` and `damage`.
+
+A 3D scene can have `rules`: `health`, `time_limit` and `goals`.
+A goal is `{"goal": "collect", "item": "Supplies", "count": 3}`, `{"goal": "reach", "target": 12}` or `{"goal": "survive", "seconds": 60}`.
+A trigger role is `{"role": "trigger", "once": true, "message": {...}}`.
+A message has `speaker`, `text`, `translations` (a map from a language code to a text) and `pause`.
+A pickup can also have a `message`.
+The startup file can have `win` and `lose` screens, with the same fields as the `menu` screen.
 
 A 3D tile has `x`, `z`, a `height` level and a `material`.
 

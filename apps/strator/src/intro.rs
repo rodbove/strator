@@ -122,6 +122,12 @@ pub fn menu_only(commands: &mut Commands, menu: Screen) {
     commands.insert_resource(IntroRun::new(vec![Stage::Menu(menu)]));
 }
 
+pub fn restart(commands: &mut Commands, next: &mut NextState<AppState>, scene: &str) {
+    commands.insert_resource(PlayChoice(Some(scene.to_string())));
+    commands.insert_resource(IntroRun::new(Vec::new()));
+    next.set(AppState::Intro);
+}
+
 struct Pressed {
     held: bool,
     escape: bool,
@@ -328,6 +334,19 @@ fn intro_ui(
                         next.set(AppState::Play);
                     }
                     ButtonAction::Settings => run.settings_open = true,
+                    ButtonAction::Menu => match game.menu.clone() {
+                        Some(menu) => {
+                            run.stages = vec![Stage::Menu(menu)];
+                            run.index = 0;
+                            run.time = 0.0;
+                            run.focus = None;
+                            run.hover.clear();
+                        }
+                        None => {
+                            commands.insert_resource(PlayChoice(None));
+                            next.set(AppState::Play);
+                        }
+                    },
                     ButtonAction::Quit => next.set(AppState::Editor),
                 }
             }

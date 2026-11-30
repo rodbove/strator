@@ -1,6 +1,7 @@
 mod draw;
 mod editor;
 mod editor3d;
+mod game3d;
 mod history;
 mod i18n;
 mod images;

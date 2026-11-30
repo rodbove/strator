@@ -1,4 +1,5 @@
 mod canvas;
+mod game_ui;
 mod motion_ui;
 mod ui;
 
@@ -97,8 +98,10 @@ impl SceneDoc for Scene3d {
     }
 
     fn has_character_slot(&self, id: u64) -> bool {
-        self.get(id)
-            .is_some_and(|e| e.character.is_some() || e.kind != EntityKind::Block)
+        self.get(id).is_some_and(|e| {
+            matches!(e.role, None | Some(strator_project::Role::Rival(_)))
+                && (e.character.is_some() || e.kind != EntityKind::Block)
+        })
     }
 
     fn make_character(&mut self, id: u64) {

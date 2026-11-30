@@ -44,6 +44,8 @@ An image keeps its aspect ratio inside its rectangle.
 Items show in the order of the **Items** list. The item at the top of the list shows in front.
 Use **Bring forward** and **Send backward** to change the order.
 
+To add 3D text, button designs and animations, see [Screen effects](screen-effects.md).
+
 ## Screen settings
 
 | Setting | Meaning |

@@ -1,3 +1,4 @@
+mod draw;
 mod editor;
 mod editor3d;
 mod history;

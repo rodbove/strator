@@ -2,7 +2,7 @@ use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
 
-use crate::GameSettings;
+use crate::{Animation, ButtonLook, GameSettings, TextLook};
 
 pub type Translations = BTreeMap<String, String>;
 
@@ -58,6 +58,8 @@ pub enum ItemKind {
         color: [u8; 3],
         #[serde(default)]
         align: Align,
+        #[serde(default, skip_serializing_if = "TextLook::is_plain")]
+        look: TextLook,
     },
     Image {
         asset: String,
@@ -70,6 +72,8 @@ pub enum ItemKind {
         color: [u8; 3],
         fill: [u8; 3],
         action: ButtonAction,
+        #[serde(default, skip_serializing_if = "ButtonLook::is_plain")]
+        look: ButtonLook,
     },
 }
 
@@ -81,6 +85,7 @@ impl ItemKind {
             size,
             color: [240, 240, 240],
             align: Align::Center,
+            look: TextLook::default(),
         }
     }
 
@@ -92,6 +97,7 @@ impl ItemKind {
             color: [250, 250, 250],
             fill: [70, 110, 190],
             action,
+            look: ButtonLook::default(),
         }
     }
 
@@ -111,6 +117,14 @@ impl ItemKind {
             ItemKind::Image { .. } => None,
         }
     }
+
+    pub fn asset(&self) -> Option<&str> {
+        match self {
+            ItemKind::Image { asset } => Some(asset),
+            ItemKind::Button { look, .. } => look.image.as_deref(),
+            ItemKind::Text { .. } => None,
+        }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -118,6 +132,8 @@ pub struct Item {
     pub id: u64,
     pub rect: [f32; 4],
     pub kind: ItemKind,
+    #[serde(default, skip_serializing_if = "Animation::is_none")]
+    pub animation: Animation,
 }
 
 impl Item {
@@ -223,7 +239,12 @@ impl Screen {
 
     pub fn add(&mut self, rect: [f32; 4], kind: ItemKind) -> u64 {
         let id = self.next_id();
-        let mut item = Item { id, rect, kind };
+        let mut item = Item {
+            id,
+            rect,
+            kind,
+            animation: Animation::default(),
+        };
         item.clamp();
         self.items.push(item);
         id
@@ -271,6 +292,13 @@ impl Screen {
         let fade_in = (time / fade).clamp(0.0, 1.0);
         let fade_out = ((self.duration - time) / fade).clamp(0.0, 1.0);
         fade_in.min(fade_out)
+    }
+
+    pub fn animation_length(&self) -> f32 {
+        self.items
+            .iter()
+            .map(|i| i.animation.length())
+            .fold(0.0, f32::max)
     }
 
     pub fn buttons(&self) -> impl Iterator<Item = &Item> {
@@ -327,7 +355,7 @@ impl Startup {
             .iter()
             .chain(self.menu.iter())
             .flat_map(|s| s.items.iter())
-            .any(|i| matches!(&i.kind, ItemKind::Image { asset: a } if a == asset))
+            .any(|i| i.kind.asset() == Some(asset))
     }
 
     pub fn forget_asset(&mut self, asset: &str) {
@@ -335,6 +363,13 @@ impl Startup {
             screen
                 .items
                 .retain(|i| !matches!(&i.kind, ItemKind::Image { asset: a } if a == asset));
+            for item in &mut screen.items {
+                if let ItemKind::Button { look, .. } = &mut item.kind
+                    && look.image.as_deref() == Some(asset)
+                {
+                    look.image = None;
+                }
+            }
         }
     }
 
@@ -414,6 +449,7 @@ mod tests {
             id: 1,
             rect: [5000.0, -5000.0, 0.0, 99999.0],
             kind: ItemKind::text("a", 20.0),
+            animation: Animation::default(),
         };
         item.clamp();
         let [x, y, w, h] = item.rect;
@@ -476,6 +512,40 @@ mod tests {
         assert!(startup.uses_asset("logo.png"));
         startup.forget_asset("logo.png");
         assert!(!startup.uses_asset("logo.png"));
+    }
+
+    #[test]
+    fn image_buttons_use_assets() {
+        let mut startup = startup();
+        let menu = startup.menu.as_mut().unwrap();
+        let id = menu.buttons().next().unwrap().id;
+        if let Some(ItemKind::Button { look, .. }) = menu.get_mut(id).map(|i| &mut i.kind) {
+            look.image = Some("frame.png".into());
+        }
+        assert!(startup.uses_asset("frame.png"));
+        let count = startup.menu.as_ref().unwrap().items.len();
+        startup.forget_asset("frame.png");
+        assert!(!startup.uses_asset("frame.png"));
+        assert_eq!(startup.menu.as_ref().unwrap().items.len(), count);
+    }
+
+    #[test]
+    fn plain_items_keep_the_file_small() {
+        let item = &startup().menu.unwrap().items[1];
+        let json = serde_json::to_string(item).unwrap();
+        assert!(!json.contains("animation"));
+        assert!(!json.contains("look"));
+        let back: Item = serde_json::from_str(&json).unwrap();
+        assert_eq!(&back, item);
+    }
+
+    #[test]
+    fn screen_length_follows_the_longest_animation() {
+        let mut screen = Screen::splash("Logo", "Studio");
+        assert_eq!(screen.animation_length(), 0.0);
+        screen.items[0].animation.entrance.kind = crate::EntranceKind::Fade;
+        screen.items[0].animation.entrance.delay = 1.0;
+        assert!((screen.animation_length() - 1.6).abs() < 0.001);
     }
 
     #[test]

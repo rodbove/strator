@@ -1,4 +1,5 @@
 mod characters;
+mod effects;
 mod error;
 mod game_settings;
 mod motions;
@@ -10,6 +11,10 @@ mod shared;
 mod startup;
 
 pub use characters::{CHARACTERS_FILE, CharacterLibrary, SavedCharacter};
+pub use effects::{
+    AnimKey, Animation, ButtonLook, ButtonShape, Ease, Entrance, EntranceKind, HoverEffect, Loop,
+    LoopKind, Pose2, Shadow, TextLook, Timeline, darker, lighter,
+};
 pub use error::ProjectError;
 pub use game_settings::{
     GameKey, GameLanguage, GameSettings, InGameSettings, MAX_TEXT_SCALE, MIN_TEXT_SCALE,

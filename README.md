@@ -40,6 +40,8 @@ You make levels in an editor, and then you play them in the same window.
 - A free-layout editor: place texts, images and buttons on a 1280 × 720 canvas.
 - A skip rule for each splash screen: any time, after a time or never.
 - A menu screen with buttons that start the game, open a scene, open the settings or quit.
+- Screen effects: 3D text with depth, outline, glow and shadow. Button shapes, gradients, shadows, image backgrounds and hover and press styles.
+  Animate items with entrance effects, loop effects and custom keys, and preview the animations in the editor.
 - A game settings screen: resolution, full screen, VSync, graphics quality, text size, volume and language.
   Select the settings that show and the style. The player can open the settings from the menu or with a key during the game.
 - Game translations: add languages to the game and translate the texts and buttons of the startup screens.

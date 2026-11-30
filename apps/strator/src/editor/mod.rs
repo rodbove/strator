@@ -1,4 +1,5 @@
 mod canvas;
+pub mod effects;
 pub mod global;
 pub mod library;
 pub mod settings;

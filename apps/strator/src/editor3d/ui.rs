@@ -42,7 +42,7 @@ fn editor_ui(
     mut view: ResMut<IsoView>,
     mut cache: ResMut<ImageCache>,
     mut images: ResMut<Assets<Image>>,
-    canvas: Res<Canvas3d>,
+    mut canvas: ResMut<Canvas3d>,
     preview: Res<ModelPreview>,
     mut next: ResMut<NextState<AppState>>,
     mut commands: Commands,
@@ -96,7 +96,7 @@ fn editor_ui(
                 if ws.startup_edit.is_some() {
                     startup::inspector(ui, ws);
                 } else {
-                    inspector(ui, ws, &mut brush, &show);
+                    inspector(ui, ws, &mut brush, &show, &mut canvas.pick_path);
                 }
             });
         });
@@ -306,6 +306,17 @@ fn entities_section(
                     ws.add_entity(Entity3d::pickup(at));
                     ui.close();
                 }
+                if ui
+                    .button(t("rival"))
+                    .on_hover_text(t("rival_hint"))
+                    .clicked()
+                {
+                    let mut look = CharacterLook::default();
+                    look.top.color = [170, 50, 50];
+                    let at = spawn_point(ws, view, MODEL_SIZE);
+                    ws.add_entity(Entity3d::rival(at, look));
+                    ui.close();
+                }
                 ui.separator();
                 ui.menu_button(t("character"), |ui| {
                     action = library::character_menu(ui, ws);
@@ -337,7 +348,13 @@ fn entities_section(
     action
 }
 
-fn inspector(ui: &mut egui::Ui, ws: &mut Workspace3d, brush: &mut Brush, show: library::ShowLook) {
+fn inspector(
+    ui: &mut egui::Ui,
+    ws: &mut Workspace3d,
+    brush: &mut Brush,
+    show: library::ShowLook,
+    pick_path: &mut Option<u64>,
+) {
     if ws.current.is_none() {
         ui.strong(t("inspector"));
         ui.weak(t("nothing_selected"));
@@ -415,7 +432,7 @@ fn inspector(ui: &mut egui::Ui, ws: &mut Workspace3d, brush: &mut Brush, show: l
                 ui.end_row();
             }
 
-            game_ui::role_rows(ui, entity, &items);
+            game_ui::role_rows(ui, entity, &items, pick_path);
 
             if let EntityKind::Player(settings) = &mut entity.kind {
                 ui.label(t("speed"));

@@ -7,7 +7,7 @@ use strator_project::{EntityKind, Scene3d, TILE_STEP, TileMaterial};
 
 use crate::AppState;
 use crate::editor3d::{Workspace3d, pick_point, spawn_scene};
-use crate::game3d::{self, Inventory, Pickup3d};
+use crate::game3d::{self, Gait, Inventory, Pickup3d, Rival3d};
 use crate::i18n::{t, tf};
 use crate::intro::{PlayChoice, chosen_scene};
 use crate::iso::{self, IsoCamera, IsoView};
@@ -56,7 +56,14 @@ pub fn plugin(app: &mut App) {
     .add_systems(OnExit(AppState::Play), stop)
     .add_systems(
         Update,
-        (controls, click_to_move, simulate, collect, animate_idle)
+        (
+            controls,
+            click_to_move,
+            simulate,
+            collect,
+            rivals,
+            animate_idle,
+        )
             .chain()
             .run_if(crate::options::running)
             .run_if(in_state(AppState::Play))
@@ -141,6 +148,17 @@ fn start(
                     base: entity.position,
                     size: entity.size,
                 });
+            }
+            if let Some(rival) = entity.role.as_ref().and_then(|r| r.rival())
+                && entity.character.is_some()
+            {
+                commands.entity(spawned).insert(Rival3d::new(
+                    rival.clone(),
+                    entity.position,
+                    entity.size,
+                    entity.id,
+                    entity.motions.clone(),
+                ));
             }
             match entity.kind {
                 EntityKind::Player(settings) => {
@@ -458,10 +476,55 @@ fn collect(
     }
 }
 
+type RivalParts = (
+    &'static mut Rival3d,
+    Option<(&'static Rig, &'static mut Animator)>,
+    Entity,
+);
+
+fn rivals(
+    time: Res<Time>,
+    workspace: Res<Workspace3d>,
+    mut session: ResMut<Session3d>,
+    mut players: Query<&mut Player3d>,
+    mut rivals: Query<RivalParts>,
+    mut transforms: Query<&mut Transform>,
+) {
+    let dt = time.delta_secs().min(MAX_DT);
+    let player_at = players.iter().next().map(|p| p.body.aabb.center);
+    for (mut rival, rig, entity) in &mut rivals {
+        rival.think(&session.grid, player_at, dt);
+        let gait = rival.advance(&session.grid, dt);
+        if let Ok(mut transform) = transforms.get_mut(entity) {
+            *transform = model::feet_transform(rival.center, rival.size, rival.yaw);
+        }
+        if let Some((rig, mut animator)) = rig {
+            let slot = match gait {
+                Gait::Idle => Slot::Idle,
+                Gait::Walk => Slot::Walk,
+                Gait::Run => Slot::Run,
+            };
+            animator.play(rival.motions.get(slot));
+            let pose = animator.update(dt, 1.0, &workspace.motions);
+            model::apply_pose(rig, &pose, &mut transforms);
+        }
+        for mut player in &mut players {
+            if rival.touches(&player.body.aabb) {
+                player.body = Body::new(player.spawn, player.size);
+                player.route.clear();
+                session.marker = None;
+                rival.back_off();
+            }
+        }
+    }
+}
+
+type Bystander = (Without<Player3d>, Without<Rival3d>);
+
 fn animate_idle(
     time: Res<Time>,
     workspace: Res<Workspace3d>,
-    mut idle: Query<(&mut Animator, &Rig), Without<Player3d>>,
+    mut idle: Query<(&mut Animator, &Rig), Bystander>,
     mut transforms: Query<&mut Transform>,
 ) {
     for (mut animator, rig) in &mut idle {

@@ -38,7 +38,7 @@ In play mode, click-to-move paths do not go on water.
 
 ## Entities
 
-Click **+** in **Entities** to add a **Box**, a **Player**, a **Pickup** or a **Character**.
+Click **+** in **Entities** to add a **Box**, a **Player**, a **Pickup**, a **Rival** or a **Character**.
 To make a game with these entities, see [3D game rules](game-rules-3d.md).
 With the **Select** tool:
 

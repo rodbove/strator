@@ -2,8 +2,9 @@ use std::collections::BTreeMap;
 
 use bevy::prelude::*;
 use bevy_egui::egui;
-use strator_physics3d::Aabb;
-use strator_project::SettingsStyle;
+use strator_library::motion::MotionSet;
+use strator_physics3d::{Aabb, Grid, find_path};
+use strator_project::{Rival, RivalMove, SettingsStyle, TILE_STEP};
 
 use crate::draw;
 use crate::i18n::t;
@@ -58,6 +59,228 @@ pub fn spin_pickups(time: &Time, pickups: &mut Query<(&Pickup3d, &mut Transform)
 
 pub fn touches(player: &Aabb, pickup: &Pickup3d) -> bool {
     player.overlaps(&Aabb::new(pickup.base, pickup.size + Vec3::splat(REACH)))
+}
+
+pub type Cell = (i32, i32);
+
+const ARRIVE: f32 = 0.08;
+const REPATH: f32 = 0.35;
+const LOSE_SIGHT: f32 = 1.6;
+const SIGHT_HEIGHT: f32 = 2.5;
+const TOUCH: f32 = 0.55;
+const HIT_REST: f32 = 2.0;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Gait {
+    Idle,
+    Walk,
+    Run,
+}
+
+#[derive(Component)]
+pub struct Rival3d {
+    pub data: Rival,
+    pub home: Cell,
+    pub center: Vec3,
+    pub size: Vec3,
+    pub yaw: f32,
+    pub route: Vec<Vec2>,
+    pub wait: f32,
+    pub patrol: usize,
+    pub chasing: bool,
+    pub repath: f32,
+    pub rest: f32,
+    pub motions: MotionSet,
+    seed: u64,
+}
+
+pub fn cell_of(p: Vec3) -> Cell {
+    (p.x.floor() as i32, p.z.floor() as i32)
+}
+
+fn cell_center(cell: Cell) -> Vec2 {
+    Vec2::new(cell.0 as f32 + 0.5, cell.1 as f32 + 0.5)
+}
+
+fn route(grid: &Grid, from: Cell, to: Cell) -> Option<Vec<Vec2>> {
+    find_path(grid, from, to).map(|cells| cells.into_iter().skip(1).map(cell_center).collect())
+}
+
+impl Rival3d {
+    pub fn new(data: Rival, center: Vec3, size: Vec3, id: u64, motions: MotionSet) -> Self {
+        Self {
+            data,
+            home: cell_of(center),
+            center,
+            size,
+            yaw: 0.0,
+            route: Vec::new(),
+            wait: 0.5 + (id % 7) as f32 * 0.2,
+            patrol: 0,
+            chasing: false,
+            repath: 0.0,
+            rest: 0.0,
+            motions,
+            seed: id.wrapping_mul(0x9E37_79B9_7F4A_7C15) | 1,
+        }
+    }
+
+    fn random(&mut self) -> f32 {
+        self.seed ^= self.seed << 13;
+        self.seed ^= self.seed >> 7;
+        self.seed ^= self.seed << 17;
+        (self.seed >> 40) as f32 / (1u64 << 24) as f32
+    }
+
+    pub fn back_off(&mut self) {
+        self.chasing = false;
+        self.route.clear();
+        self.wait = HIT_REST;
+        self.rest = HIT_REST;
+    }
+
+    fn sees(&self, player: Vec3) -> bool {
+        let flat = Vec2::new(player.x - self.center.x, player.z - self.center.z).length();
+        flat <= self.data.sight && (player.y - self.center.y).abs() <= SIGHT_HEIGHT
+    }
+
+    pub fn think(&mut self, grid: &Grid, player: Option<Vec3>, dt: f32) {
+        let here = cell_of(self.center);
+        self.rest = (self.rest - dt).max(0.0);
+        if self.data.chase
+            && self.rest <= 0.0
+            && let Some(player) = player
+        {
+            let flat = Vec2::new(player.x - self.center.x, player.z - self.center.z).length();
+            if !self.chasing && self.sees(player) {
+                self.chasing = true;
+                self.repath = 0.0;
+            } else if self.chasing && flat > self.data.sight * LOSE_SIGHT {
+                self.chasing = false;
+                self.route.clear();
+                self.wait = 0.8;
+            }
+            if self.chasing {
+                self.repath -= dt;
+                if self.repath <= 0.0 {
+                    self.repath = REPATH;
+                    match route(grid, here, cell_of(player)) {
+                        Some(mut path) => {
+                            path.push(Vec2::new(player.x, player.z));
+                            self.route = path;
+                        }
+                        None => {
+                            self.chasing = false;
+                            self.route.clear();
+                            self.wait = 0.8;
+                        }
+                    }
+                }
+                return;
+            }
+        }
+        if !self.route.is_empty() {
+            return;
+        }
+        self.wait -= dt;
+        if self.wait > 0.0 {
+            return;
+        }
+        match self.data.moves {
+            RivalMove::Stand => {
+                if here != self.home {
+                    self.route = route(grid, here, self.home).unwrap_or_default();
+                }
+                self.wait = 1.0;
+            }
+            RivalMove::Wander => {
+                let radius = self.data.wander.max(1) as i32;
+                for _ in 0..8 {
+                    let dx = (self.random() * (2 * radius + 1) as f32) as i32 - radius;
+                    let dz = (self.random() * (2 * radius + 1) as f32) as i32 - radius;
+                    let target = (self.home.0 + dx, self.home.1 + dz);
+                    if target == here || !grid.walkable(target) {
+                        continue;
+                    }
+                    if let Some(path) = route(grid, here, target) {
+                        self.route = path;
+                        break;
+                    }
+                }
+                self.wait = 1.0 + self.random() * 1.5;
+            }
+            RivalMove::Patrol => {
+                let mut points: Vec<Cell> = self.data.path.iter().map(|[x, z]| (*x, *z)).collect();
+                if points.len() == 1 {
+                    points.insert(0, self.home);
+                }
+                if !points.is_empty() {
+                    let target = points[self.patrol % points.len()];
+                    self.patrol = (self.patrol + 1) % points.len();
+                    if target != here {
+                        self.route = route(grid, here, target).unwrap_or_default();
+                    }
+                }
+                self.wait = 0.5;
+            }
+        }
+    }
+
+    pub fn advance(&mut self, grid: &Grid, dt: f32) -> Gait {
+        let speed = if self.chasing {
+            self.data.chase_speed
+        } else {
+            self.data.speed
+        };
+        let mut budget = speed.max(0.0) * dt;
+        let mut moved = Vec2::ZERO;
+        while budget > 0.0 {
+            let Some(next) = self.route.first().copied() else {
+                break;
+            };
+            let here = Vec2::new(self.center.x, self.center.z);
+            let delta = next - here;
+            let distance = delta.length();
+            if distance <= ARRIVE.max(budget) {
+                self.center.x = next.x;
+                self.center.z = next.y;
+                moved += delta;
+                budget -= distance;
+                self.route.remove(0);
+            } else {
+                let step = delta / distance * budget;
+                self.center.x += step.x;
+                self.center.z += step.y;
+                moved += step;
+                budget = 0.0;
+            }
+        }
+        let ground = grid
+            .height(cell_of(self.center))
+            .map_or(self.center.y - self.size.y * 0.5, |h| h as f32 * TILE_STEP);
+        self.center.y = ground + self.size.y * 0.5;
+        if moved.length_squared() > 1e-6 {
+            let target = moved.x.atan2(moved.y);
+            let mut delta = (target - self.yaw).rem_euclid(std::f32::consts::TAU);
+            if delta > std::f32::consts::PI {
+                delta -= std::f32::consts::TAU;
+            }
+            self.yaw += delta * (1.0 - (-14.0 * dt).exp());
+            if self.chasing { Gait::Run } else { Gait::Walk }
+        } else {
+            Gait::Idle
+        }
+    }
+
+    pub fn touches(&self, player: &Aabb) -> bool {
+        let flat = Vec2::new(
+            player.center.x - self.center.x,
+            player.center.z - self.center.z,
+        )
+        .length();
+        let vertical = (player.center.y - self.center.y).abs();
+        flat < TOUCH && vertical < (player.half.y + self.size.y * 0.5) * 0.9
+    }
 }
 
 pub struct Hud<'a> {
@@ -136,6 +359,96 @@ mod tests {
         inventory.add("", 5);
         let counts: Vec<_> = inventory.iter().map(|(k, v)| (k.as_str(), *v)).collect();
         assert_eq!(counts, [("Food", 1), ("Rope", 2)]);
+    }
+
+    fn flat_grid(size: i32) -> Grid {
+        let mut grid = Grid::new(1);
+        for x in 0..size {
+            for z in 0..size {
+                grid.set((x, z), 0);
+            }
+        }
+        grid
+    }
+
+    fn rival(moves: RivalMove) -> Rival3d {
+        let data = Rival {
+            moves,
+            chase: true,
+            sight: 3.0,
+            ..Rival::default()
+        };
+        Rival3d::new(
+            data,
+            Vec3::new(0.5, 0.9, 0.5),
+            Vec3::new(0.5, 1.8, 0.5),
+            3,
+            MotionSet::default(),
+        )
+    }
+
+    #[test]
+    fn chases_a_player_in_sight_and_gives_up_far_away() {
+        let grid = flat_grid(12);
+        let mut r = rival(RivalMove::Stand);
+        r.think(&grid, Some(Vec3::new(2.5, 0.9, 0.5)), 0.1);
+        assert!(r.chasing);
+        assert!(!r.route.is_empty());
+        let before = r.center;
+        assert_eq!(r.advance(&grid, 0.2), Gait::Run);
+        assert!(r.center.x > before.x);
+        r.think(&grid, Some(Vec3::new(11.5, 0.9, 11.5)), 0.1);
+        assert!(!r.chasing);
+    }
+
+    #[test]
+    fn rests_after_a_hit() {
+        let grid = flat_grid(12);
+        let mut r = rival(RivalMove::Stand);
+        r.back_off();
+        r.think(&grid, Some(Vec3::new(1.5, 0.9, 0.5)), 0.1);
+        assert!(!r.chasing);
+        r.think(&grid, Some(Vec3::new(1.5, 0.9, 0.5)), HIT_REST);
+        assert!(r.chasing);
+    }
+
+    #[test]
+    fn wanders_near_home() {
+        let grid = flat_grid(20);
+        let mut r = rival(RivalMove::Wander);
+        r.data.chase = false;
+        r.data.wander = 2;
+        for _ in 0..400 {
+            r.think(&grid, None, 0.05);
+            r.advance(&grid, 0.05);
+            let cell = cell_of(r.center);
+            assert!((cell.0 - r.home.0).abs() <= 2 && (cell.1 - r.home.1).abs() <= 2);
+        }
+        assert_ne!(r.center, Vec3::new(0.5, 0.9, 0.5));
+    }
+
+    #[test]
+    fn patrols_the_points_in_order() {
+        let grid = flat_grid(10);
+        let mut r = rival(RivalMove::Patrol);
+        r.data.chase = false;
+        r.data.path = vec![[0, 0], [4, 0]];
+        let mut reached = false;
+        for _ in 0..200 {
+            r.think(&grid, None, 0.05);
+            r.advance(&grid, 0.05);
+            reached |= cell_of(r.center) == (4, 0);
+        }
+        assert!(reached);
+    }
+
+    #[test]
+    fn touches_a_close_player() {
+        let r = rival(RivalMove::Stand);
+        let near = Aabb::new(Vec3::new(0.9, 0.9, 0.5), Vec3::new(0.5, 1.8, 0.5));
+        let above = Aabb::new(Vec3::new(0.5, 3.5, 0.5), Vec3::new(0.5, 1.8, 0.5));
+        assert!(r.touches(&near));
+        assert!(!r.touches(&above));
     }
 
     #[test]

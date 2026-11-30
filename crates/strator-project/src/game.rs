@@ -6,12 +6,60 @@ pub const PICKUP_SIZE: f32 = 0.4;
 #[serde(tag = "role", rename_all = "snake_case")]
 pub enum Role {
     Pickup(Pickup),
+    Rival(Rival),
 }
 
 impl Role {
     pub fn pickup(&self) -> Option<&Pickup> {
         match self {
             Role::Pickup(pickup) => Some(pickup),
+            _ => None,
+        }
+    }
+
+    pub fn rival(&self) -> Option<&Rival> {
+        match self {
+            Role::Rival(rival) => Some(rival),
+            _ => None,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum RivalMove {
+    Stand,
+    #[default]
+    Wander,
+    Patrol,
+}
+
+impl RivalMove {
+    pub const ALL: [RivalMove; 3] = [RivalMove::Stand, RivalMove::Wander, RivalMove::Patrol];
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Rival {
+    pub moves: RivalMove,
+    pub speed: f32,
+    pub wander: u32,
+    pub path: Vec<[i32; 2]>,
+    pub chase: bool,
+    pub sight: f32,
+    pub chase_speed: f32,
+}
+
+impl Default for Rival {
+    fn default() -> Self {
+        Self {
+            moves: RivalMove::Wander,
+            speed: 2.0,
+            wander: 4,
+            path: Vec::new(),
+            chase: true,
+            sight: 4.0,
+            chase_speed: 3.2,
         }
     }
 }
@@ -63,6 +111,14 @@ mod tests {
             Role::Pickup(Pickup::default()),
         ];
         assert_eq!(item_names(&roles), ["Rope", "Supplies"]);
+    }
+
+    #[test]
+    fn rivals_are_not_items() {
+        let roles = [Role::Rival(Rival::default())];
+        assert!(item_names(&roles).is_empty());
+        assert!(roles[0].rival().is_some());
+        assert!(roles[0].pickup().is_none());
     }
 
     #[test]

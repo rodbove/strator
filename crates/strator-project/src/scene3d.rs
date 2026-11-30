@@ -3,7 +3,7 @@ use serde::{Deserialize, Serialize};
 use strator_library::character::CharacterLook;
 use strator_library::motion::MotionSet;
 
-use crate::{EntityKind, PICKUP_SIZE, Pickup, PlayerSettings, Role};
+use crate::{EntityKind, PICKUP_SIZE, Pickup, PlayerSettings, Rival, Role};
 
 pub const TILE_STEP: f32 = 0.5;
 pub const TILE_BASE: f32 = -0.5;
@@ -280,6 +280,14 @@ impl Entity3d {
             motions: MotionSet::default(),
             kind: EntityKind::Decor,
             role: None,
+        }
+    }
+
+    pub fn rival(position: Vec3, look: CharacterLook) -> Self {
+        Self {
+            name: "Rival".into(),
+            role: Some(Role::Rival(Rival::default())),
+            ..Self::npc(position, look)
         }
     }
 

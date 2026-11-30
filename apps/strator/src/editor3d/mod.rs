@@ -99,7 +99,8 @@ impl SceneDoc for Scene3d {
 
     fn has_character_slot(&self, id: u64) -> bool {
         self.get(id).is_some_and(|e| {
-            e.role.is_none() && (e.character.is_some() || e.kind != EntityKind::Block)
+            matches!(e.role, None | Some(strator_project::Role::Rival(_)))
+                && (e.character.is_some() || e.kind != EntityKind::Block)
         })
     }
 

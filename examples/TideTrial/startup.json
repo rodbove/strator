@@ -1,0 +1,881 @@
+{
+  "splashes": [
+    {
+      "name": "Story",
+      "background": [
+        14,
+        34,
+        52
+      ],
+      "items": [
+        {
+          "id": 1,
+          "rect": [
+            90.0,
+            250.0,
+            1100.0,
+            220.0
+          ],
+          "kind": {
+            "type": "text",
+            "text": "Each spring, the fishing villages send one youth to the island.",
+            "translations": {
+              "pt-BR": "A cada primavera, as vilas de pescadores mandam um jovem para a ilha."
+            },
+            "size": 40.0,
+            "color": [
+              240,
+              240,
+              240
+            ],
+            "align": "center"
+          },
+          "animation": {
+            "entrance": {
+              "kind": "typewriter",
+              "delay": 0.0,
+              "duration": 2.5,
+              "ease": "out"
+            },
+            "loop": {
+              "kind": "none",
+              "period": 1.6,
+              "amount": 0.0
+            },
+            "timeline": {
+              "keys": [],
+              "repeat": false
+            }
+          }
+        }
+      ],
+      "duration": 4.5,
+      "fade": 0.5,
+      "skip": {
+        "rule": "any"
+      }
+    }
+  ],
+  "menu": {
+    "name": "Menu",
+    "background": [
+      14,
+      34,
+      52
+    ],
+    "items": [
+      {
+        "id": 1,
+        "rect": [
+          190.0,
+          160.0,
+          900.0,
+          120.0
+        ],
+        "kind": {
+          "type": "text",
+          "text": "The Tide Trial",
+          "translations": {
+            "pt-BR": "A Prova da Maré"
+          },
+          "size": 84.0,
+          "color": [
+            250,
+            236,
+            200
+          ],
+          "align": "center",
+          "look": {
+            "depth": 10.0,
+            "depth_angle": 135.0,
+            "depth_color": [
+              120,
+              80,
+              40
+            ],
+            "highlight": false,
+            "outline": 0.0,
+            "outline_color": [
+              0,
+              0,
+              0
+            ],
+            "glow": 0.0,
+            "glow_color": [
+              255,
+              220,
+              120
+            ],
+            "shadow": {
+              "enabled": false,
+              "offset": [
+                0.0,
+                6.0
+              ],
+              "softness": 8.0,
+              "color": [
+                0,
+                0,
+                0
+              ],
+              "opacity": 0.5
+            }
+          }
+        },
+        "animation": {
+          "entrance": {
+            "kind": "drop",
+            "delay": 0.0,
+            "duration": 0.8,
+            "ease": "out"
+          },
+          "loop": {
+            "kind": "none",
+            "period": 1.6,
+            "amount": 0.0
+          },
+          "timeline": {
+            "keys": [],
+            "repeat": false
+          }
+        }
+      },
+      {
+        "id": 2,
+        "rect": [
+          480.0,
+          344.0,
+          320.0,
+          72.0
+        ],
+        "kind": {
+          "type": "button",
+          "text": "Start",
+          "translations": {
+            "pt-BR": "Começar"
+          },
+          "size": 32.0,
+          "color": [
+            250,
+            250,
+            250
+          ],
+          "fill": [
+            30,
+            110,
+            140
+          ],
+          "action": {
+            "do": "start"
+          },
+          "look": {
+            "shape": "pill",
+            "radius": 10.0,
+            "border": 0.0,
+            "border_color": [
+              255,
+              255,
+              255
+            ],
+            "gradient": null,
+            "bevel": 8.0,
+            "shadow": {
+              "enabled": false,
+              "offset": [
+                0.0,
+                6.0
+              ],
+              "softness": 8.0,
+              "color": [
+                0,
+                0,
+                0
+              ],
+              "opacity": 0.5
+            },
+            "hover": "grow",
+            "hover_fill": null,
+            "hover_text": null,
+            "press_fill": null,
+            "slice": 16.0
+          }
+        }
+      },
+      {
+        "id": 3,
+        "rect": [
+          480.0,
+          524.0,
+          320.0,
+          72.0
+        ],
+        "kind": {
+          "type": "button",
+          "text": "Quit",
+          "translations": {
+            "pt-BR": "Sair"
+          },
+          "size": 32.0,
+          "color": [
+            250,
+            250,
+            250
+          ],
+          "fill": [
+            30,
+            110,
+            140
+          ],
+          "action": {
+            "do": "quit"
+          },
+          "look": {
+            "shape": "pill",
+            "radius": 10.0,
+            "border": 0.0,
+            "border_color": [
+              255,
+              255,
+              255
+            ],
+            "gradient": null,
+            "bevel": 8.0,
+            "shadow": {
+              "enabled": false,
+              "offset": [
+                0.0,
+                6.0
+              ],
+              "softness": 8.0,
+              "color": [
+                0,
+                0,
+                0
+              ],
+              "opacity": 0.5
+            },
+            "hover": "grow",
+            "hover_fill": null,
+            "hover_text": null,
+            "press_fill": null,
+            "slice": 16.0
+          }
+        }
+      },
+      {
+        "id": 4,
+        "rect": [
+          480.0,
+          434.0,
+          320.0,
+          72.0
+        ],
+        "kind": {
+          "type": "button",
+          "text": "Settings",
+          "translations": {
+            "pt-BR": "Configurações"
+          },
+          "size": 32.0,
+          "color": [
+            250,
+            250,
+            250
+          ],
+          "fill": [
+            30,
+            110,
+            140
+          ],
+          "action": {
+            "do": "settings"
+          },
+          "look": {
+            "shape": "pill",
+            "radius": 10.0,
+            "border": 0.0,
+            "border_color": [
+              255,
+              255,
+              255
+            ],
+            "gradient": null,
+            "bevel": 8.0,
+            "shadow": {
+              "enabled": false,
+              "offset": [
+                0.0,
+                6.0
+              ],
+              "softness": 8.0,
+              "color": [
+                0,
+                0,
+                0
+              ],
+              "opacity": 0.5
+            },
+            "hover": "grow",
+            "hover_fill": null,
+            "hover_text": null,
+            "press_fill": null,
+            "slice": 16.0
+          }
+        }
+      }
+    ],
+    "duration": 3.0,
+    "fade": 0.5,
+    "skip": {
+      "rule": "any"
+    }
+  },
+  "win": {
+    "name": "Win",
+    "background": [
+      20,
+      60,
+      50
+    ],
+    "items": [
+      {
+        "id": 1,
+        "rect": [
+          40.0,
+          160.0,
+          1200.0,
+          120.0
+        ],
+        "kind": {
+          "type": "text",
+          "text": "The signal burns. The boats are coming.",
+          "translations": {
+            "pt-BR": "O sinal queima. Os barcos estão vindo."
+          },
+          "size": 52.0,
+          "color": [
+            240,
+            240,
+            240
+          ],
+          "align": "center"
+        },
+        "animation": {
+          "entrance": {
+            "kind": "fade",
+            "delay": 0.0,
+            "duration": 1.0,
+            "ease": "out"
+          },
+          "loop": {
+            "kind": "none",
+            "period": 1.6,
+            "amount": 0.0
+          },
+          "timeline": {
+            "keys": [],
+            "repeat": false
+          }
+        }
+      },
+      {
+        "id": 2,
+        "rect": [
+          480.0,
+          344.0,
+          320.0,
+          72.0
+        ],
+        "kind": {
+          "type": "button",
+          "text": "Play again",
+          "translations": {
+            "pt-BR": "Jogar de novo"
+          },
+          "size": 32.0,
+          "color": [
+            250,
+            250,
+            250
+          ],
+          "fill": [
+            30,
+            110,
+            140
+          ],
+          "action": {
+            "do": "start"
+          },
+          "look": {
+            "shape": "pill",
+            "radius": 10.0,
+            "border": 0.0,
+            "border_color": [
+              255,
+              255,
+              255
+            ],
+            "gradient": null,
+            "bevel": 8.0,
+            "shadow": {
+              "enabled": false,
+              "offset": [
+                0.0,
+                6.0
+              ],
+              "softness": 8.0,
+              "color": [
+                0,
+                0,
+                0
+              ],
+              "opacity": 0.5
+            },
+            "hover": "grow",
+            "hover_fill": null,
+            "hover_text": null,
+            "press_fill": null,
+            "slice": 16.0
+          }
+        }
+      },
+      {
+        "id": 3,
+        "rect": [
+          480.0,
+          434.0,
+          320.0,
+          72.0
+        ],
+        "kind": {
+          "type": "button",
+          "text": "Main menu",
+          "translations": {
+            "pt-BR": "Menu principal"
+          },
+          "size": 32.0,
+          "color": [
+            250,
+            250,
+            250
+          ],
+          "fill": [
+            30,
+            110,
+            140
+          ],
+          "action": {
+            "do": "menu"
+          },
+          "look": {
+            "shape": "pill",
+            "radius": 10.0,
+            "border": 0.0,
+            "border_color": [
+              255,
+              255,
+              255
+            ],
+            "gradient": null,
+            "bevel": 8.0,
+            "shadow": {
+              "enabled": false,
+              "offset": [
+                0.0,
+                6.0
+              ],
+              "softness": 8.0,
+              "color": [
+                0,
+                0,
+                0
+              ],
+              "opacity": 0.5
+            },
+            "hover": "grow",
+            "hover_fill": null,
+            "hover_text": null,
+            "press_fill": null,
+            "slice": 16.0
+          }
+        }
+      },
+      {
+        "id": 4,
+        "rect": [
+          480.0,
+          524.0,
+          320.0,
+          72.0
+        ],
+        "kind": {
+          "type": "button",
+          "text": "Quit",
+          "translations": {
+            "pt-BR": "Sair"
+          },
+          "size": 32.0,
+          "color": [
+            250,
+            250,
+            250
+          ],
+          "fill": [
+            30,
+            110,
+            140
+          ],
+          "action": {
+            "do": "quit"
+          },
+          "look": {
+            "shape": "pill",
+            "radius": 10.0,
+            "border": 0.0,
+            "border_color": [
+              255,
+              255,
+              255
+            ],
+            "gradient": null,
+            "bevel": 8.0,
+            "shadow": {
+              "enabled": false,
+              "offset": [
+                0.0,
+                6.0
+              ],
+              "softness": 8.0,
+              "color": [
+                0,
+                0,
+                0
+              ],
+              "opacity": 0.5
+            },
+            "hover": "grow",
+            "hover_fill": null,
+            "hover_text": null,
+            "press_fill": null,
+            "slice": 16.0
+          }
+        }
+      }
+    ],
+    "duration": 3.0,
+    "fade": 0.5,
+    "skip": {
+      "rule": "any"
+    }
+  },
+  "lose": {
+    "name": "Lose",
+    "background": [
+      40,
+      20,
+      30
+    ],
+    "items": [
+      {
+        "id": 1,
+        "rect": [
+          40.0,
+          160.0,
+          1200.0,
+          120.0
+        ],
+        "kind": {
+          "type": "text",
+          "text": "The tide takes the island.",
+          "translations": {
+            "pt-BR": "A maré toma a ilha."
+          },
+          "size": 52.0,
+          "color": [
+            240,
+            240,
+            240
+          ],
+          "align": "center"
+        },
+        "animation": {
+          "entrance": {
+            "kind": "fade",
+            "delay": 0.0,
+            "duration": 1.0,
+            "ease": "out"
+          },
+          "loop": {
+            "kind": "none",
+            "period": 1.6,
+            "amount": 0.0
+          },
+          "timeline": {
+            "keys": [],
+            "repeat": false
+          }
+        }
+      },
+      {
+        "id": 2,
+        "rect": [
+          480.0,
+          344.0,
+          320.0,
+          72.0
+        ],
+        "kind": {
+          "type": "button",
+          "text": "Play again",
+          "translations": {
+            "pt-BR": "Jogar de novo"
+          },
+          "size": 32.0,
+          "color": [
+            250,
+            250,
+            250
+          ],
+          "fill": [
+            30,
+            110,
+            140
+          ],
+          "action": {
+            "do": "start"
+          },
+          "look": {
+            "shape": "pill",
+            "radius": 10.0,
+            "border": 0.0,
+            "border_color": [
+              255,
+              255,
+              255
+            ],
+            "gradient": null,
+            "bevel": 8.0,
+            "shadow": {
+              "enabled": false,
+              "offset": [
+                0.0,
+                6.0
+              ],
+              "softness": 8.0,
+              "color": [
+                0,
+                0,
+                0
+              ],
+              "opacity": 0.5
+            },
+            "hover": "grow",
+            "hover_fill": null,
+            "hover_text": null,
+            "press_fill": null,
+            "slice": 16.0
+          }
+        }
+      },
+      {
+        "id": 3,
+        "rect": [
+          480.0,
+          434.0,
+          320.0,
+          72.0
+        ],
+        "kind": {
+          "type": "button",
+          "text": "Main menu",
+          "translations": {
+            "pt-BR": "Menu principal"
+          },
+          "size": 32.0,
+          "color": [
+            250,
+            250,
+            250
+          ],
+          "fill": [
+            30,
+            110,
+            140
+          ],
+          "action": {
+            "do": "menu"
+          },
+          "look": {
+            "shape": "pill",
+            "radius": 10.0,
+            "border": 0.0,
+            "border_color": [
+              255,
+              255,
+              255
+            ],
+            "gradient": null,
+            "bevel": 8.0,
+            "shadow": {
+              "enabled": false,
+              "offset": [
+                0.0,
+                6.0
+              ],
+              "softness": 8.0,
+              "color": [
+                0,
+                0,
+                0
+              ],
+              "opacity": 0.5
+            },
+            "hover": "grow",
+            "hover_fill": null,
+            "hover_text": null,
+            "press_fill": null,
+            "slice": 16.0
+          }
+        }
+      },
+      {
+        "id": 4,
+        "rect": [
+          480.0,
+          524.0,
+          320.0,
+          72.0
+        ],
+        "kind": {
+          "type": "button",
+          "text": "Quit",
+          "translations": {
+            "pt-BR": "Sair"
+          },
+          "size": 32.0,
+          "color": [
+            250,
+            250,
+            250
+          ],
+          "fill": [
+            30,
+            110,
+            140
+          ],
+          "action": {
+            "do": "quit"
+          },
+          "look": {
+            "shape": "pill",
+            "radius": 10.0,
+            "border": 0.0,
+            "border_color": [
+              255,
+              255,
+              255
+            ],
+            "gradient": null,
+            "bevel": 8.0,
+            "shadow": {
+              "enabled": false,
+              "offset": [
+                0.0,
+                6.0
+              ],
+              "softness": 8.0,
+              "color": [
+                0,
+                0,
+                0
+              ],
+              "opacity": 0.5
+            },
+            "hover": "grow",
+            "hover_fill": null,
+            "hover_text": null,
+            "press_fill": null,
+            "slice": 16.0
+          }
+        }
+      }
+    ],
+    "duration": 3.0,
+    "fade": 0.5,
+    "skip": {
+      "rule": "any"
+    }
+  },
+  "play_test": {
+    "splashes": true,
+    "menu": true
+  },
+  "settings": {
+    "languages": [
+      {
+        "code": "en",
+        "name": "English"
+      },
+      {
+        "code": "pt-BR",
+        "name": "Português (Brasil)"
+      }
+    ],
+    "shown": {
+      "resolution": true,
+      "fullscreen": true,
+      "vsync": true,
+      "graphics": true,
+      "text_scale": true,
+      "master_volume": true,
+      "music_volume": true,
+      "effects_volume": true,
+      "language": true
+    },
+    "defaults": {
+      "resolution": [
+        1280,
+        720
+      ],
+      "fullscreen": false,
+      "vsync": true,
+      "graphics": "high",
+      "text_scale": 1.0,
+      "master_volume": 1.0,
+      "music_volume": 0.8,
+      "effects_volume": 0.8,
+      "language": ""
+    },
+    "style": {
+      "title": "Settings",
+      "backdrop": [
+        18,
+        20,
+        26
+      ],
+      "panel": [
+        34,
+        38,
+        48
+      ],
+      "text": [
+        235,
+        238,
+        245
+      ],
+      "accent": [
+        70,
+        110,
+        190
+      ],
+      "text_size": 20.0,
+      "align": "center"
+    },
+    "in_game": {
+      "enabled": true,
+      "keys": [
+        "escape"
+      ]
+    }
+  }
+}

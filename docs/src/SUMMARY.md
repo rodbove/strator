@@ -14,6 +14,14 @@
 - [Create and reuse characters](tutorials/characters.md)
 - [Make a character movement](tutorials/movement.md)
 - [Add a logo and a menu](tutorials/logo-and-menu.md)
+- [Make a short game: The Tide Trial](tutorials/tide-trial/index.md)
+  - [1. Plan the game](tutorials/tide-trial/plan.md)
+  - [2. Build the island](tutorials/tide-trial/island.md)
+  - [3. Add the characters](tutorials/tide-trial/characters.md)
+  - [4. Add the game rules](tutorials/tide-trial/gameplay.md)
+  - [5. Tell the story](tutorials/tide-trial/story.md)
+  - [6. Make the screens](tutorials/tide-trial/screens.md)
+  - [7. Play test the game](tutorials/tide-trial/play-test.md)
 
 # Guide
 

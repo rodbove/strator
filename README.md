@@ -98,7 +98,14 @@ The first build takes some minutes. The next builds are faster.
 | Characters | [Create and reuse characters](https://rodbove.github.io/strator/tutorials/characters.html) |
 | Movements | [Make a character movement](https://rodbove.github.io/strator/tutorials/movement.html) |
 | Startup screens | [Add a logo and a menu](https://rodbove.github.io/strator/tutorials/logo-and-menu.html) |
+| A short game | [Make a short game: The Tide Trial](https://rodbove.github.io/strator/tutorials/tide-trial/index.html) |
 | Shortcuts | [Keyboard shortcuts](https://rodbove.github.io/strator/reference/shortcuts.html) |
+
+To play the example game:
+
+```sh
+cargo run -p strator -- examples/TideTrial
+```
 
 ## Repository layout
 
@@ -108,6 +115,7 @@ The first build takes some minutes. The next builds are faster.
 | `apps/strator/locales` | The built-in language files. |
 | `crates/strator-project` | Project files, scenes, libraries, startup screens and the shared library. |
 | `crates/strator-library` | Characters, the 3D character model and movements. |
+| `examples/TideTrial` | The finished game of the Tide Trial tutorial. |
 | `crates/strator-physics2d` | 2D platformer physics. |
 | `crates/strator-physics3d` | 3D physics and path finding. |
 | `crates/strator-i18n` | Language files and translation. |

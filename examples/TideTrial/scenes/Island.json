@@ -1,0 +1,5456 @@
+{
+  "gravity": 25.0,
+  "background": [
+    0.55,
+    0.74,
+    0.88
+  ],
+  "movement": "both",
+  "tiles": [
+    {
+      "x": -13,
+      "z": -13,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": -13,
+      "z": -12,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": -13,
+      "z": -11,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": -13,
+      "z": -10,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": -13,
+      "z": -9,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": -13,
+      "z": -8,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": -13,
+      "z": -7,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": -13,
+      "z": -6,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": -13,
+      "z": -5,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": -13,
+      "z": -4,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": -13,
+      "z": -3,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": -13,
+      "z": -2,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": -13,
+      "z": -1,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": -13,
+      "z": 0,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": -13,
+      "z": 1,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": -13,
+      "z": 2,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": -13,
+      "z": 3,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": -13,
+      "z": 4,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": -13,
+      "z": 5,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": -13,
+      "z": 6,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": -13,
+      "z": 7,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": -13,
+      "z": 8,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": -13,
+      "z": 9,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": -13,
+      "z": 10,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": -13,
+      "z": 11,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": -13,
+      "z": 12,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": -12,
+      "z": -13,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": -12,
+      "z": -12,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": -12,
+      "z": -11,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": -12,
+      "z": -10,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": -12,
+      "z": -9,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": -12,
+      "z": -8,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": -12,
+      "z": -7,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": -12,
+      "z": -6,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": -12,
+      "z": -5,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": -12,
+      "z": -4,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": -12,
+      "z": -3,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": -12,
+      "z": -2,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": -12,
+      "z": -1,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": -12,
+      "z": 0,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": -12,
+      "z": 1,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": -12,
+      "z": 2,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": -12,
+      "z": 3,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": -12,
+      "z": 4,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": -12,
+      "z": 5,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": -12,
+      "z": 6,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": -12,
+      "z": 7,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": -12,
+      "z": 8,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": -12,
+      "z": 9,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": -12,
+      "z": 10,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": -12,
+      "z": 11,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": -12,
+      "z": 12,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": -11,
+      "z": -13,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": -11,
+      "z": -12,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": -11,
+      "z": -11,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": -11,
+      "z": -10,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": -11,
+      "z": -9,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": -11,
+      "z": -8,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": -11,
+      "z": -7,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": -11,
+      "z": -6,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": -11,
+      "z": -5,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": -11,
+      "z": -4,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": -11,
+      "z": -3,
+      "height": 0,
+      "material": "sand"
+    },
+    {
+      "x": -11,
+      "z": -2,
+      "height": 0,
+      "material": "sand"
+    },
+    {
+      "x": -11,
+      "z": -1,
+      "height": 0,
+      "material": "sand"
+    },
+    {
+      "x": -11,
+      "z": 0,
+      "height": 0,
+      "material": "sand"
+    },
+    {
+      "x": -11,
+      "z": 1,
+      "height": 0,
+      "material": "sand"
+    },
+    {
+      "x": -11,
+      "z": 2,
+      "height": 0,
+      "material": "sand"
+    },
+    {
+      "x": -11,
+      "z": 3,
+      "height": 0,
+      "material": "sand"
+    },
+    {
+      "x": -11,
+      "z": 4,
+      "height": 0,
+      "material": "sand"
+    },
+    {
+      "x": -11,
+      "z": 5,
+      "height": 0,
+      "material": "sand"
+    },
+    {
+      "x": -11,
+      "z": 6,
+      "height": 0,
+      "material": "sand"
+    },
+    {
+      "x": -11,
+      "z": 7,
+      "height": 0,
+      "material": "sand"
+    },
+    {
+      "x": -11,
+      "z": 8,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": -11,
+      "z": 9,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": -11,
+      "z": 10,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": -11,
+      "z": 11,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": -11,
+      "z": 12,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": -10,
+      "z": -13,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": -10,
+      "z": -12,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": -10,
+      "z": -11,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": -10,
+      "z": -10,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": -10,
+      "z": -9,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": -10,
+      "z": -8,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": -10,
+      "z": -7,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": -10,
+      "z": -6,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": -10,
+      "z": -5,
+      "height": 0,
+      "material": "sand"
+    },
+    {
+      "x": -10,
+      "z": -4,
+      "height": 0,
+      "material": "sand"
+    },
+    {
+      "x": -10,
+      "z": -3,
+      "height": 0,
+      "material": "sand"
+    },
+    {
+      "x": -10,
+      "z": -2,
+      "height": 0,
+      "material": "sand"
+    },
+    {
+      "x": -10,
+      "z": -1,
+      "height": 0,
+      "material": "sand"
+    },
+    {
+      "x": -10,
+      "z": 0,
+      "height": 0,
+      "material": "sand"
+    },
+    {
+      "x": -10,
+      "z": 1,
+      "height": 0,
+      "material": "sand"
+    },
+    {
+      "x": -10,
+      "z": 2,
+      "height": 0,
+      "material": "sand"
+    },
+    {
+      "x": -10,
+      "z": 3,
+      "height": 0,
+      "material": "sand"
+    },
+    {
+      "x": -10,
+      "z": 4,
+      "height": 0,
+      "material": "sand"
+    },
+    {
+      "x": -10,
+      "z": 5,
+      "height": 0,
+      "material": "sand"
+    },
+    {
+      "x": -10,
+      "z": 6,
+      "height": 0,
+      "material": "sand"
+    },
+    {
+      "x": -10,
+      "z": 7,
+      "height": 0,
+      "material": "sand"
+    },
+    {
+      "x": -10,
+      "z": 8,
+      "height": 0,
+      "material": "sand"
+    },
+    {
+      "x": -10,
+      "z": 9,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": -10,
+      "z": 10,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": -10,
+      "z": 11,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": -10,
+      "z": 12,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": -9,
+      "z": -13,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": -9,
+      "z": -12,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": -9,
+      "z": -11,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": -9,
+      "z": -10,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": -9,
+      "z": -9,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": -9,
+      "z": -8,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": -9,
+      "z": -7,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": -9,
+      "z": -6,
+      "height": 0,
+      "material": "sand"
+    },
+    {
+      "x": -9,
+      "z": -5,
+      "height": 0,
+      "material": "sand"
+    },
+    {
+      "x": -9,
+      "z": -4,
+      "height": 0,
+      "material": "sand"
+    },
+    {
+      "x": -9,
+      "z": -3,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": -9,
+      "z": -2,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": -9,
+      "z": -1,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": -9,
+      "z": 0,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": -9,
+      "z": 1,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": -9,
+      "z": 2,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": -9,
+      "z": 3,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": -9,
+      "z": 4,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": -9,
+      "z": 5,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": -9,
+      "z": 6,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": -9,
+      "z": 7,
+      "height": 0,
+      "material": "sand"
+    },
+    {
+      "x": -9,
+      "z": 8,
+      "height": 0,
+      "material": "sand"
+    },
+    {
+      "x": -9,
+      "z": 9,
+      "height": 0,
+      "material": "sand"
+    },
+    {
+      "x": -9,
+      "z": 10,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": -9,
+      "z": 11,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": -9,
+      "z": 12,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": -8,
+      "z": -13,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": -8,
+      "z": -12,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": -8,
+      "z": -11,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": -8,
+      "z": -10,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": -8,
+      "z": -9,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": -8,
+      "z": -8,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": -8,
+      "z": -7,
+      "height": 0,
+      "material": "sand"
+    },
+    {
+      "x": -8,
+      "z": -6,
+      "height": 0,
+      "material": "sand"
+    },
+    {
+      "x": -8,
+      "z": -5,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": -8,
+      "z": -4,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": -8,
+      "z": -3,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": -8,
+      "z": -2,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": -8,
+      "z": -1,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": -8,
+      "z": 0,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": -8,
+      "z": 1,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": -8,
+      "z": 2,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": -8,
+      "z": 3,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": -8,
+      "z": 4,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": -8,
+      "z": 5,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": -8,
+      "z": 6,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": -8,
+      "z": 7,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": -8,
+      "z": 8,
+      "height": 0,
+      "material": "sand"
+    },
+    {
+      "x": -8,
+      "z": 9,
+      "height": 0,
+      "material": "sand"
+    },
+    {
+      "x": -8,
+      "z": 10,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": -8,
+      "z": 11,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": -8,
+      "z": 12,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": -7,
+      "z": -13,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": -7,
+      "z": -12,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": -7,
+      "z": -11,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": -7,
+      "z": -10,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": -7,
+      "z": -9,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": -7,
+      "z": -8,
+      "height": 0,
+      "material": "sand"
+    },
+    {
+      "x": -7,
+      "z": -7,
+      "height": 0,
+      "material": "sand"
+    },
+    {
+      "x": -7,
+      "z": -6,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": -7,
+      "z": -5,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": -7,
+      "z": -4,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": -7,
+      "z": -3,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": -7,
+      "z": -2,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": -7,
+      "z": -1,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": -7,
+      "z": 0,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": -7,
+      "z": 1,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": -7,
+      "z": 2,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": -7,
+      "z": 3,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": -7,
+      "z": 4,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": -7,
+      "z": 5,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": -7,
+      "z": 6,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": -7,
+      "z": 7,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": -7,
+      "z": 8,
+      "height": 0,
+      "material": "sand"
+    },
+    {
+      "x": -7,
+      "z": 9,
+      "height": 0,
+      "material": "sand"
+    },
+    {
+      "x": -7,
+      "z": 10,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": -7,
+      "z": 11,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": -7,
+      "z": 12,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": -6,
+      "z": -13,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": -6,
+      "z": -12,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": -6,
+      "z": -11,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": -6,
+      "z": -10,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": -6,
+      "z": -9,
+      "height": 0,
+      "material": "sand"
+    },
+    {
+      "x": -6,
+      "z": -8,
+      "height": 0,
+      "material": "sand"
+    },
+    {
+      "x": -6,
+      "z": -7,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": -6,
+      "z": -6,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": -6,
+      "z": -5,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": -6,
+      "z": -4,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": -6,
+      "z": -3,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": -6,
+      "z": -2,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": -6,
+      "z": -1,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": -6,
+      "z": 0,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": -6,
+      "z": 1,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": -6,
+      "z": 2,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": -6,
+      "z": 3,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": -6,
+      "z": 4,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": -6,
+      "z": 5,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": -6,
+      "z": 6,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": -6,
+      "z": 7,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": -6,
+      "z": 8,
+      "height": 0,
+      "material": "sand"
+    },
+    {
+      "x": -6,
+      "z": 9,
+      "height": 0,
+      "material": "sand"
+    },
+    {
+      "x": -6,
+      "z": 10,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": -6,
+      "z": 11,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": -6,
+      "z": 12,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": -5,
+      "z": -13,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": -5,
+      "z": -12,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": -5,
+      "z": -11,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": -5,
+      "z": -10,
+      "height": 0,
+      "material": "sand"
+    },
+    {
+      "x": -5,
+      "z": -9,
+      "height": 0,
+      "material": "sand"
+    },
+    {
+      "x": -5,
+      "z": -8,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": -5,
+      "z": -7,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": -5,
+      "z": -6,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": -5,
+      "z": -5,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": -5,
+      "z": -4,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": -5,
+      "z": -3,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": -5,
+      "z": -2,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": -5,
+      "z": -1,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": -5,
+      "z": 0,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": -5,
+      "z": 1,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": -5,
+      "z": 2,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": -5,
+      "z": 3,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": -5,
+      "z": 4,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": -5,
+      "z": 5,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": -5,
+      "z": 6,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": -5,
+      "z": 7,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": -5,
+      "z": 8,
+      "height": 0,
+      "material": "sand"
+    },
+    {
+      "x": -5,
+      "z": 9,
+      "height": 0,
+      "material": "sand"
+    },
+    {
+      "x": -5,
+      "z": 10,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": -5,
+      "z": 11,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": -5,
+      "z": 12,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": -4,
+      "z": -13,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": -4,
+      "z": -12,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": -4,
+      "z": -11,
+      "height": 0,
+      "material": "sand"
+    },
+    {
+      "x": -4,
+      "z": -10,
+      "height": 0,
+      "material": "sand"
+    },
+    {
+      "x": -4,
+      "z": -9,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": -4,
+      "z": -8,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": -4,
+      "z": -7,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": -4,
+      "z": -6,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": -4,
+      "z": -5,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": -4,
+      "z": -4,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": -4,
+      "z": -3,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": -4,
+      "z": -2,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": -4,
+      "z": -1,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": -4,
+      "z": 0,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": -4,
+      "z": 1,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": -4,
+      "z": 2,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": -4,
+      "z": 3,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": -4,
+      "z": 4,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": -4,
+      "z": 5,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": -4,
+      "z": 6,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": -4,
+      "z": 7,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": -4,
+      "z": 8,
+      "height": 0,
+      "material": "sand"
+    },
+    {
+      "x": -4,
+      "z": 9,
+      "height": 0,
+      "material": "sand"
+    },
+    {
+      "x": -4,
+      "z": 10,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": -4,
+      "z": 11,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": -4,
+      "z": 12,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": -3,
+      "z": -13,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": -3,
+      "z": -12,
+      "height": 0,
+      "material": "sand"
+    },
+    {
+      "x": -3,
+      "z": -11,
+      "height": 0,
+      "material": "sand"
+    },
+    {
+      "x": -3,
+      "z": -10,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": -3,
+      "z": -9,
+      "height": 1,
+      "material": "grass"
+    },
+    {
+      "x": -3,
+      "z": -8,
+      "height": 1,
+      "material": "grass"
+    },
+    {
+      "x": -3,
+      "z": -7,
+      "height": 1,
+      "material": "grass"
+    },
+    {
+      "x": -3,
+      "z": -6,
+      "height": 1,
+      "material": "grass"
+    },
+    {
+      "x": -3,
+      "z": -5,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": -3,
+      "z": -4,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": -3,
+      "z": -3,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": -3,
+      "z": -2,
+      "height": 0,
+      "material": "dirt"
+    },
+    {
+      "x": -3,
+      "z": -1,
+      "height": 0,
+      "material": "dirt"
+    },
+    {
+      "x": -3,
+      "z": 0,
+      "height": 0,
+      "material": "dirt"
+    },
+    {
+      "x": -3,
+      "z": 1,
+      "height": 0,
+      "material": "dirt"
+    },
+    {
+      "x": -3,
+      "z": 2,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": -3,
+      "z": 3,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": -3,
+      "z": 4,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": -3,
+      "z": 5,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": -3,
+      "z": 6,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": -3,
+      "z": 7,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": -3,
+      "z": 8,
+      "height": 0,
+      "material": "sand"
+    },
+    {
+      "x": -3,
+      "z": 9,
+      "height": 0,
+      "material": "sand"
+    },
+    {
+      "x": -3,
+      "z": 10,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": -3,
+      "z": 11,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": -3,
+      "z": 12,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": -2,
+      "z": -13,
+      "height": 0,
+      "material": "sand"
+    },
+    {
+      "x": -2,
+      "z": -12,
+      "height": 0,
+      "material": "sand"
+    },
+    {
+      "x": -2,
+      "z": -11,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": -2,
+      "z": -10,
+      "height": 1,
+      "material": "grass"
+    },
+    {
+      "x": -2,
+      "z": -9,
+      "height": 2,
+      "material": "stone"
+    },
+    {
+      "x": -2,
+      "z": -8,
+      "height": 2,
+      "material": "stone"
+    },
+    {
+      "x": -2,
+      "z": -7,
+      "height": 2,
+      "material": "stone"
+    },
+    {
+      "x": -2,
+      "z": -6,
+      "height": 2,
+      "material": "stone"
+    },
+    {
+      "x": -2,
+      "z": -5,
+      "height": 1,
+      "material": "grass"
+    },
+    {
+      "x": -2,
+      "z": -4,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": -2,
+      "z": -3,
+      "height": 0,
+      "material": "dirt"
+    },
+    {
+      "x": -2,
+      "z": -2,
+      "height": 1,
+      "material": "stone"
+    },
+    {
+      "x": -2,
+      "z": -1,
+      "height": 1,
+      "material": "stone"
+    },
+    {
+      "x": -2,
+      "z": 0,
+      "height": 1,
+      "material": "stone"
+    },
+    {
+      "x": -2,
+      "z": 1,
+      "height": 1,
+      "material": "stone"
+    },
+    {
+      "x": -2,
+      "z": 2,
+      "height": 0,
+      "material": "dirt"
+    },
+    {
+      "x": -2,
+      "z": 3,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": -2,
+      "z": 4,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": -2,
+      "z": 5,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": -2,
+      "z": 6,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": -2,
+      "z": 7,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": -2,
+      "z": 8,
+      "height": 0,
+      "material": "sand"
+    },
+    {
+      "x": -2,
+      "z": 9,
+      "height": 0,
+      "material": "sand"
+    },
+    {
+      "x": -2,
+      "z": 10,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": -2,
+      "z": 11,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": -2,
+      "z": 12,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": -1,
+      "z": -13,
+      "height": 0,
+      "material": "sand"
+    },
+    {
+      "x": -1,
+      "z": -12,
+      "height": 0,
+      "material": "sand"
+    },
+    {
+      "x": -1,
+      "z": -11,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": -1,
+      "z": -10,
+      "height": 1,
+      "material": "grass"
+    },
+    {
+      "x": -1,
+      "z": -9,
+      "height": 2,
+      "material": "stone"
+    },
+    {
+      "x": -1,
+      "z": -8,
+      "height": 3,
+      "material": "stone"
+    },
+    {
+      "x": -1,
+      "z": -7,
+      "height": 3,
+      "material": "stone"
+    },
+    {
+      "x": -1,
+      "z": -6,
+      "height": 2,
+      "material": "stone"
+    },
+    {
+      "x": -1,
+      "z": -5,
+      "height": 1,
+      "material": "grass"
+    },
+    {
+      "x": -1,
+      "z": -4,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": -1,
+      "z": -3,
+      "height": 0,
+      "material": "dirt"
+    },
+    {
+      "x": -1,
+      "z": -2,
+      "height": 1,
+      "material": "stone"
+    },
+    {
+      "x": -1,
+      "z": -1,
+      "height": 1,
+      "material": "stone"
+    },
+    {
+      "x": -1,
+      "z": 0,
+      "height": 1,
+      "material": "stone"
+    },
+    {
+      "x": -1,
+      "z": 1,
+      "height": 1,
+      "material": "stone"
+    },
+    {
+      "x": -1,
+      "z": 2,
+      "height": 0,
+      "material": "dirt"
+    },
+    {
+      "x": -1,
+      "z": 3,
+      "height": 0,
+      "material": "dirt"
+    },
+    {
+      "x": -1,
+      "z": 4,
+      "height": 0,
+      "material": "dirt"
+    },
+    {
+      "x": -1,
+      "z": 5,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": -1,
+      "z": 6,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": -1,
+      "z": 7,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": -1,
+      "z": 8,
+      "height": 0,
+      "material": "sand"
+    },
+    {
+      "x": -1,
+      "z": 9,
+      "height": 0,
+      "material": "sand"
+    },
+    {
+      "x": -1,
+      "z": 10,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": -1,
+      "z": 11,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": -1,
+      "z": 12,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": 0,
+      "z": -13,
+      "height": 0,
+      "material": "sand"
+    },
+    {
+      "x": 0,
+      "z": -12,
+      "height": 0,
+      "material": "sand"
+    },
+    {
+      "x": 0,
+      "z": -11,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": 0,
+      "z": -10,
+      "height": 1,
+      "material": "grass"
+    },
+    {
+      "x": 0,
+      "z": -9,
+      "height": 2,
+      "material": "stone"
+    },
+    {
+      "x": 0,
+      "z": -8,
+      "height": 3,
+      "material": "stone"
+    },
+    {
+      "x": 0,
+      "z": -7,
+      "height": 3,
+      "material": "stone"
+    },
+    {
+      "x": 0,
+      "z": -6,
+      "height": 2,
+      "material": "stone"
+    },
+    {
+      "x": 0,
+      "z": -5,
+      "height": 1,
+      "material": "grass"
+    },
+    {
+      "x": 0,
+      "z": -4,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": 0,
+      "z": -3,
+      "height": 0,
+      "material": "dirt"
+    },
+    {
+      "x": 0,
+      "z": -2,
+      "height": 1,
+      "material": "stone"
+    },
+    {
+      "x": 0,
+      "z": -1,
+      "height": 1,
+      "material": "stone"
+    },
+    {
+      "x": 0,
+      "z": 0,
+      "height": 1,
+      "material": "stone"
+    },
+    {
+      "x": 0,
+      "z": 1,
+      "height": 1,
+      "material": "stone"
+    },
+    {
+      "x": 0,
+      "z": 2,
+      "height": 0,
+      "material": "dirt"
+    },
+    {
+      "x": 0,
+      "z": 3,
+      "height": 0,
+      "material": "dirt"
+    },
+    {
+      "x": 0,
+      "z": 4,
+      "height": 0,
+      "material": "dirt"
+    },
+    {
+      "x": 0,
+      "z": 5,
+      "height": 0,
+      "material": "dirt"
+    },
+    {
+      "x": 0,
+      "z": 6,
+      "height": 0,
+      "material": "dirt"
+    },
+    {
+      "x": 0,
+      "z": 7,
+      "height": 0,
+      "material": "dirt"
+    },
+    {
+      "x": 0,
+      "z": 8,
+      "height": 0,
+      "material": "sand"
+    },
+    {
+      "x": 0,
+      "z": 9,
+      "height": 0,
+      "material": "sand"
+    },
+    {
+      "x": 0,
+      "z": 10,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": 0,
+      "z": 11,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": 0,
+      "z": 12,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": 1,
+      "z": -13,
+      "height": 0,
+      "material": "sand"
+    },
+    {
+      "x": 1,
+      "z": -12,
+      "height": 0,
+      "material": "sand"
+    },
+    {
+      "x": 1,
+      "z": -11,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": 1,
+      "z": -10,
+      "height": 1,
+      "material": "grass"
+    },
+    {
+      "x": 1,
+      "z": -9,
+      "height": 2,
+      "material": "stone"
+    },
+    {
+      "x": 1,
+      "z": -8,
+      "height": 2,
+      "material": "stone"
+    },
+    {
+      "x": 1,
+      "z": -7,
+      "height": 2,
+      "material": "stone"
+    },
+    {
+      "x": 1,
+      "z": -6,
+      "height": 2,
+      "material": "stone"
+    },
+    {
+      "x": 1,
+      "z": -5,
+      "height": 1,
+      "material": "grass"
+    },
+    {
+      "x": 1,
+      "z": -4,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": 1,
+      "z": -3,
+      "height": 0,
+      "material": "dirt"
+    },
+    {
+      "x": 1,
+      "z": -2,
+      "height": 1,
+      "material": "stone"
+    },
+    {
+      "x": 1,
+      "z": -1,
+      "height": 1,
+      "material": "stone"
+    },
+    {
+      "x": 1,
+      "z": 0,
+      "height": 1,
+      "material": "stone"
+    },
+    {
+      "x": 1,
+      "z": 1,
+      "height": 1,
+      "material": "stone"
+    },
+    {
+      "x": 1,
+      "z": 2,
+      "height": 0,
+      "material": "dirt"
+    },
+    {
+      "x": 1,
+      "z": 3,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": 1,
+      "z": 4,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": 1,
+      "z": 5,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": 1,
+      "z": 6,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": 1,
+      "z": 7,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": 1,
+      "z": 8,
+      "height": 0,
+      "material": "sand"
+    },
+    {
+      "x": 1,
+      "z": 9,
+      "height": 0,
+      "material": "sand"
+    },
+    {
+      "x": 1,
+      "z": 10,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": 1,
+      "z": 11,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": 1,
+      "z": 12,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": 2,
+      "z": -13,
+      "height": 0,
+      "material": "sand"
+    },
+    {
+      "x": 2,
+      "z": -12,
+      "height": 0,
+      "material": "sand"
+    },
+    {
+      "x": 2,
+      "z": -11,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": 2,
+      "z": -10,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": 2,
+      "z": -9,
+      "height": 1,
+      "material": "grass"
+    },
+    {
+      "x": 2,
+      "z": -8,
+      "height": 1,
+      "material": "grass"
+    },
+    {
+      "x": 2,
+      "z": -7,
+      "height": 1,
+      "material": "grass"
+    },
+    {
+      "x": 2,
+      "z": -6,
+      "height": 1,
+      "material": "grass"
+    },
+    {
+      "x": 2,
+      "z": -5,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": 2,
+      "z": -4,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": 2,
+      "z": -3,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": 2,
+      "z": -2,
+      "height": 0,
+      "material": "dirt"
+    },
+    {
+      "x": 2,
+      "z": -1,
+      "height": 0,
+      "material": "dirt"
+    },
+    {
+      "x": 2,
+      "z": 0,
+      "height": 0,
+      "material": "dirt"
+    },
+    {
+      "x": 2,
+      "z": 1,
+      "height": 0,
+      "material": "dirt"
+    },
+    {
+      "x": 2,
+      "z": 2,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": 2,
+      "z": 3,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": 2,
+      "z": 4,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": 2,
+      "z": 5,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": 2,
+      "z": 6,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": 2,
+      "z": 7,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": 2,
+      "z": 8,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": 2,
+      "z": 9,
+      "height": 0,
+      "material": "sand"
+    },
+    {
+      "x": 2,
+      "z": 10,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": 2,
+      "z": 11,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": 2,
+      "z": 12,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": 3,
+      "z": -13,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": 3,
+      "z": -12,
+      "height": 0,
+      "material": "sand"
+    },
+    {
+      "x": 3,
+      "z": -11,
+      "height": 0,
+      "material": "sand"
+    },
+    {
+      "x": 3,
+      "z": -10,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": 3,
+      "z": -9,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": 3,
+      "z": -8,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": 3,
+      "z": -7,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": 3,
+      "z": -6,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": 3,
+      "z": -5,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": 3,
+      "z": -4,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": 3,
+      "z": -3,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": 3,
+      "z": -2,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": 3,
+      "z": -1,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": 3,
+      "z": 0,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": 3,
+      "z": 1,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": 3,
+      "z": 2,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": 3,
+      "z": 3,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": 3,
+      "z": 4,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": 3,
+      "z": 5,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": 3,
+      "z": 6,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": 3,
+      "z": 7,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": 3,
+      "z": 8,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": 3,
+      "z": 9,
+      "height": 0,
+      "material": "sand"
+    },
+    {
+      "x": 3,
+      "z": 10,
+      "height": 0,
+      "material": "sand"
+    },
+    {
+      "x": 3,
+      "z": 11,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": 3,
+      "z": 12,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": 4,
+      "z": -13,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": 4,
+      "z": -12,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": 4,
+      "z": -11,
+      "height": 0,
+      "material": "sand"
+    },
+    {
+      "x": 4,
+      "z": -10,
+      "height": 0,
+      "material": "sand"
+    },
+    {
+      "x": 4,
+      "z": -9,
+      "height": 0,
+      "material": "sand"
+    },
+    {
+      "x": 4,
+      "z": -8,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": 4,
+      "z": -7,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": 4,
+      "z": -6,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": 4,
+      "z": -5,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": 4,
+      "z": -4,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": 4,
+      "z": -3,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": 4,
+      "z": -2,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": 4,
+      "z": -1,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": 4,
+      "z": 0,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": 4,
+      "z": 1,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": 4,
+      "z": 2,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": 4,
+      "z": 3,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": 4,
+      "z": 4,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": 4,
+      "z": 5,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": 4,
+      "z": 6,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": 4,
+      "z": 7,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": 4,
+      "z": 8,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": 4,
+      "z": 9,
+      "height": 0,
+      "material": "sand"
+    },
+    {
+      "x": 4,
+      "z": 10,
+      "height": 0,
+      "material": "sand"
+    },
+    {
+      "x": 4,
+      "z": 11,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": 4,
+      "z": 12,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": 5,
+      "z": -13,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": 5,
+      "z": -12,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": 5,
+      "z": -11,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": 5,
+      "z": -10,
+      "height": 0,
+      "material": "sand"
+    },
+    {
+      "x": 5,
+      "z": -9,
+      "height": 0,
+      "material": "sand"
+    },
+    {
+      "x": 5,
+      "z": -8,
+      "height": 0,
+      "material": "sand"
+    },
+    {
+      "x": 5,
+      "z": -7,
+      "height": 0,
+      "material": "sand"
+    },
+    {
+      "x": 5,
+      "z": -6,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": 5,
+      "z": -5,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": 5,
+      "z": -4,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": 5,
+      "z": -3,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": 5,
+      "z": -2,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": 5,
+      "z": -1,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": 5,
+      "z": 0,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": 5,
+      "z": 1,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": 5,
+      "z": 2,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": 5,
+      "z": 3,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": 5,
+      "z": 4,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": 5,
+      "z": 5,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": 5,
+      "z": 6,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": 5,
+      "z": 7,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": 5,
+      "z": 8,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": 5,
+      "z": 9,
+      "height": 0,
+      "material": "sand"
+    },
+    {
+      "x": 5,
+      "z": 10,
+      "height": 0,
+      "material": "sand"
+    },
+    {
+      "x": 5,
+      "z": 11,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": 5,
+      "z": 12,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": 6,
+      "z": -13,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": 6,
+      "z": -12,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": 6,
+      "z": -11,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": 6,
+      "z": -10,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": 6,
+      "z": -9,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": 6,
+      "z": -8,
+      "height": 0,
+      "material": "sand"
+    },
+    {
+      "x": 6,
+      "z": -7,
+      "height": 0,
+      "material": "sand"
+    },
+    {
+      "x": 6,
+      "z": -6,
+      "height": 0,
+      "material": "sand"
+    },
+    {
+      "x": 6,
+      "z": -5,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": 6,
+      "z": -4,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": 6,
+      "z": -3,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": 6,
+      "z": -2,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": 6,
+      "z": -1,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": 6,
+      "z": 0,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": 6,
+      "z": 1,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": 6,
+      "z": 2,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": 6,
+      "z": 3,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": 6,
+      "z": 4,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": 6,
+      "z": 5,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": 6,
+      "z": 6,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": 6,
+      "z": 7,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": 6,
+      "z": 8,
+      "height": 0,
+      "material": "sand"
+    },
+    {
+      "x": 6,
+      "z": 9,
+      "height": 0,
+      "material": "sand"
+    },
+    {
+      "x": 6,
+      "z": 10,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": 6,
+      "z": 11,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": 6,
+      "z": 12,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": 7,
+      "z": -13,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": 7,
+      "z": -12,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": 7,
+      "z": -11,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": 7,
+      "z": -10,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": 7,
+      "z": -9,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": 7,
+      "z": -8,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": 7,
+      "z": -7,
+      "height": 0,
+      "material": "sand"
+    },
+    {
+      "x": 7,
+      "z": -6,
+      "height": 0,
+      "material": "sand"
+    },
+    {
+      "x": 7,
+      "z": -5,
+      "height": 0,
+      "material": "sand"
+    },
+    {
+      "x": 7,
+      "z": -4,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": 7,
+      "z": -3,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": 7,
+      "z": -2,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": 7,
+      "z": -1,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": 7,
+      "z": 0,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": 7,
+      "z": 1,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": 7,
+      "z": 2,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": 7,
+      "z": 3,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": 7,
+      "z": 4,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": 7,
+      "z": 5,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": 7,
+      "z": 6,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": 7,
+      "z": 7,
+      "height": 0,
+      "material": "sand"
+    },
+    {
+      "x": 7,
+      "z": 8,
+      "height": 0,
+      "material": "sand"
+    },
+    {
+      "x": 7,
+      "z": 9,
+      "height": 0,
+      "material": "sand"
+    },
+    {
+      "x": 7,
+      "z": 10,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": 7,
+      "z": 11,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": 7,
+      "z": 12,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": 8,
+      "z": -13,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": 8,
+      "z": -12,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": 8,
+      "z": -11,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": 8,
+      "z": -10,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": 8,
+      "z": -9,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": 8,
+      "z": -8,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": 8,
+      "z": -7,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": 8,
+      "z": -6,
+      "height": 0,
+      "material": "sand"
+    },
+    {
+      "x": 8,
+      "z": -5,
+      "height": 0,
+      "material": "sand"
+    },
+    {
+      "x": 8,
+      "z": -4,
+      "height": 0,
+      "material": "sand"
+    },
+    {
+      "x": 8,
+      "z": -3,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": 8,
+      "z": -2,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": 8,
+      "z": -1,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": 8,
+      "z": 0,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": 8,
+      "z": 1,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": 8,
+      "z": 2,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": 8,
+      "z": 3,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": 8,
+      "z": 4,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": 8,
+      "z": 5,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": 8,
+      "z": 6,
+      "height": 0,
+      "material": "sand"
+    },
+    {
+      "x": 8,
+      "z": 7,
+      "height": 0,
+      "material": "sand"
+    },
+    {
+      "x": 8,
+      "z": 8,
+      "height": 0,
+      "material": "sand"
+    },
+    {
+      "x": 8,
+      "z": 9,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": 8,
+      "z": 10,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": 8,
+      "z": 11,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": 8,
+      "z": 12,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": 9,
+      "z": -13,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": 9,
+      "z": -12,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": 9,
+      "z": -11,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": 9,
+      "z": -10,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": 9,
+      "z": -9,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": 9,
+      "z": -8,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": 9,
+      "z": -7,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": 9,
+      "z": -6,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": 9,
+      "z": -5,
+      "height": 0,
+      "material": "sand"
+    },
+    {
+      "x": 9,
+      "z": -4,
+      "height": 0,
+      "material": "sand"
+    },
+    {
+      "x": 9,
+      "z": -3,
+      "height": 0,
+      "material": "sand"
+    },
+    {
+      "x": 9,
+      "z": -2,
+      "height": 0,
+      "material": "sand"
+    },
+    {
+      "x": 9,
+      "z": -1,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": 9,
+      "z": 0,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": 9,
+      "z": 1,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": 9,
+      "z": 2,
+      "height": 0,
+      "material": "grass"
+    },
+    {
+      "x": 9,
+      "z": 3,
+      "height": 0,
+      "material": "sand"
+    },
+    {
+      "x": 9,
+      "z": 4,
+      "height": 0,
+      "material": "sand"
+    },
+    {
+      "x": 9,
+      "z": 5,
+      "height": 0,
+      "material": "sand"
+    },
+    {
+      "x": 9,
+      "z": 6,
+      "height": 0,
+      "material": "sand"
+    },
+    {
+      "x": 9,
+      "z": 7,
+      "height": 0,
+      "material": "sand"
+    },
+    {
+      "x": 9,
+      "z": 8,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": 9,
+      "z": 9,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": 9,
+      "z": 10,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": 9,
+      "z": 11,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": 9,
+      "z": 12,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": 10,
+      "z": -13,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": 10,
+      "z": -12,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": 10,
+      "z": -11,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": 10,
+      "z": -10,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": 10,
+      "z": -9,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": 10,
+      "z": -8,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": 10,
+      "z": -7,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": 10,
+      "z": -6,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": 10,
+      "z": -5,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": 10,
+      "z": -4,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": 10,
+      "z": -3,
+      "height": 0,
+      "material": "sand"
+    },
+    {
+      "x": 10,
+      "z": -2,
+      "height": 0,
+      "material": "sand"
+    },
+    {
+      "x": 10,
+      "z": -1,
+      "height": 0,
+      "material": "sand"
+    },
+    {
+      "x": 10,
+      "z": 0,
+      "height": 0,
+      "material": "sand"
+    },
+    {
+      "x": 10,
+      "z": 1,
+      "height": 0,
+      "material": "sand"
+    },
+    {
+      "x": 10,
+      "z": 2,
+      "height": 0,
+      "material": "sand"
+    },
+    {
+      "x": 10,
+      "z": 3,
+      "height": 0,
+      "material": "sand"
+    },
+    {
+      "x": 10,
+      "z": 4,
+      "height": 0,
+      "material": "sand"
+    },
+    {
+      "x": 10,
+      "z": 5,
+      "height": 0,
+      "material": "sand"
+    },
+    {
+      "x": 10,
+      "z": 6,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": 10,
+      "z": 7,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": 10,
+      "z": 8,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": 10,
+      "z": 9,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": 10,
+      "z": 10,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": 10,
+      "z": 11,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": 10,
+      "z": 12,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": 11,
+      "z": -13,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": 11,
+      "z": -12,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": 11,
+      "z": -11,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": 11,
+      "z": -10,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": 11,
+      "z": -9,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": 11,
+      "z": -8,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": 11,
+      "z": -7,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": 11,
+      "z": -6,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": 11,
+      "z": -5,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": 11,
+      "z": -4,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": 11,
+      "z": -3,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": 11,
+      "z": -2,
+      "height": 0,
+      "material": "sand"
+    },
+    {
+      "x": 11,
+      "z": -1,
+      "height": 0,
+      "material": "sand"
+    },
+    {
+      "x": 11,
+      "z": 0,
+      "height": 0,
+      "material": "sand"
+    },
+    {
+      "x": 11,
+      "z": 1,
+      "height": 0,
+      "material": "sand"
+    },
+    {
+      "x": 11,
+      "z": 2,
+      "height": 0,
+      "material": "sand"
+    },
+    {
+      "x": 11,
+      "z": 3,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": 11,
+      "z": 4,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": 11,
+      "z": 5,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": 11,
+      "z": 6,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": 11,
+      "z": 7,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": 11,
+      "z": 8,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": 11,
+      "z": 9,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": 11,
+      "z": 10,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": 11,
+      "z": 11,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": 11,
+      "z": 12,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": 12,
+      "z": -13,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": 12,
+      "z": -12,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": 12,
+      "z": -11,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": 12,
+      "z": -10,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": 12,
+      "z": -9,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": 12,
+      "z": -8,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": 12,
+      "z": -7,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": 12,
+      "z": -6,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": 12,
+      "z": -5,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": 12,
+      "z": -4,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": 12,
+      "z": -3,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": 12,
+      "z": -2,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": 12,
+      "z": -1,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": 12,
+      "z": 0,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": 12,
+      "z": 1,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": 12,
+      "z": 2,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": 12,
+      "z": 3,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": 12,
+      "z": 4,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": 12,
+      "z": 5,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": 12,
+      "z": 6,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": 12,
+      "z": 7,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": 12,
+      "z": 8,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": 12,
+      "z": 9,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": 12,
+      "z": 10,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": 12,
+      "z": 11,
+      "height": -1,
+      "material": "water"
+    },
+    {
+      "x": 12,
+      "z": 12,
+      "height": -1,
+      "material": "water"
+    }
+  ],
+  "entities": [
+    {
+      "id": 1,
+      "name": "Tree 1",
+      "position": [
+        5.5,
+        0.6,
+        -2.5
+      ],
+      "size": [
+        0.35,
+        1.2,
+        0.35
+      ],
+      "color": [
+        0.45,
+        0.3,
+        0.18
+      ],
+      "kind": {
+        "type": "block"
+      }
+    },
+    {
+      "id": 2,
+      "name": "Leaves 1",
+      "position": [
+        5.5,
+        1.75,
+        -2.5
+      ],
+      "size": [
+        1.2,
+        1.1,
+        1.2
+      ],
+      "color": [
+        0.22,
+        0.55,
+        0.3
+      ],
+      "kind": {
+        "type": "decor"
+      }
+    },
+    {
+      "id": 3,
+      "name": "Tree 2",
+      "position": [
+        6.5,
+        0.6,
+        0.5
+      ],
+      "size": [
+        0.35,
+        1.2,
+        0.35
+      ],
+      "color": [
+        0.45,
+        0.3,
+        0.18
+      ],
+      "kind": {
+        "type": "block"
+      }
+    },
+    {
+      "id": 4,
+      "name": "Leaves 2",
+      "position": [
+        6.5,
+        1.75,
+        0.5
+      ],
+      "size": [
+        1.2,
+        1.1,
+        1.2
+      ],
+      "color": [
+        0.3,
+        0.62,
+        0.28
+      ],
+      "kind": {
+        "type": "decor"
+      }
+    },
+    {
+      "id": 5,
+      "name": "Tree 3",
+      "position": [
+        4.5,
+        0.6,
+        1.5
+      ],
+      "size": [
+        0.35,
+        1.2,
+        0.35
+      ],
+      "color": [
+        0.45,
+        0.3,
+        0.18
+      ],
+      "kind": {
+        "type": "block"
+      }
+    },
+    {
+      "id": 6,
+      "name": "Leaves 3",
+      "position": [
+        4.5,
+        1.75,
+        1.5
+      ],
+      "size": [
+        1.2,
+        1.1,
+        1.2
+      ],
+      "color": [
+        0.22,
+        0.55,
+        0.3
+      ],
+      "kind": {
+        "type": "decor"
+      }
+    },
+    {
+      "id": 7,
+      "name": "Tree 4",
+      "position": [
+        7.5,
+        0.6,
+        -1.5
+      ],
+      "size": [
+        0.35,
+        1.2,
+        0.35
+      ],
+      "color": [
+        0.45,
+        0.3,
+        0.18
+      ],
+      "kind": {
+        "type": "block"
+      }
+    },
+    {
+      "id": 8,
+      "name": "Leaves 4",
+      "position": [
+        7.5,
+        1.75,
+        -1.5
+      ],
+      "size": [
+        1.2,
+        1.1,
+        1.2
+      ],
+      "color": [
+        0.3,
+        0.62,
+        0.28
+      ],
+      "kind": {
+        "type": "decor"
+      }
+    },
+    {
+      "id": 9,
+      "name": "Tree 5",
+      "position": [
+        5.5,
+        0.6,
+        3.5
+      ],
+      "size": [
+        0.35,
+        1.2,
+        0.35
+      ],
+      "color": [
+        0.45,
+        0.3,
+        0.18
+      ],
+      "kind": {
+        "type": "block"
+      }
+    },
+    {
+      "id": 10,
+      "name": "Leaves 5",
+      "position": [
+        5.5,
+        1.75,
+        3.5
+      ],
+      "size": [
+        1.2,
+        1.1,
+        1.2
+      ],
+      "color": [
+        0.22,
+        0.55,
+        0.3
+      ],
+      "kind": {
+        "type": "decor"
+      }
+    },
+    {
+      "id": 11,
+      "name": "Tree 6",
+      "position": [
+        3.5,
+        0.6,
+        -4.5
+      ],
+      "size": [
+        0.35,
+        1.2,
+        0.35
+      ],
+      "color": [
+        0.45,
+        0.3,
+        0.18
+      ],
+      "kind": {
+        "type": "block"
+      }
+    },
+    {
+      "id": 12,
+      "name": "Leaves 6",
+      "position": [
+        3.5,
+        1.75,
+        -4.5
+      ],
+      "size": [
+        1.2,
+        1.1,
+        1.2
+      ],
+      "color": [
+        0.3,
+        0.62,
+        0.28
+      ],
+      "kind": {
+        "type": "decor"
+      }
+    },
+    {
+      "id": 13,
+      "name": "Tree 7",
+      "position": [
+        -4.5,
+        0.6,
+        -4.5
+      ],
+      "size": [
+        0.35,
+        1.2,
+        0.35
+      ],
+      "color": [
+        0.45,
+        0.3,
+        0.18
+      ],
+      "kind": {
+        "type": "block"
+      }
+    },
+    {
+      "id": 14,
+      "name": "Leaves 7",
+      "position": [
+        -4.5,
+        1.75,
+        -4.5
+      ],
+      "size": [
+        1.2,
+        1.1,
+        1.2
+      ],
+      "color": [
+        0.22,
+        0.55,
+        0.3
+      ],
+      "kind": {
+        "type": "decor"
+      }
+    },
+    {
+      "id": 15,
+      "name": "Tree 8",
+      "position": [
+        -6.5,
+        0.6,
+        -2.5
+      ],
+      "size": [
+        0.35,
+        1.2,
+        0.35
+      ],
+      "color": [
+        0.45,
+        0.3,
+        0.18
+      ],
+      "kind": {
+        "type": "block"
+      }
+    },
+    {
+      "id": 16,
+      "name": "Leaves 8",
+      "position": [
+        -6.5,
+        1.75,
+        -2.5
+      ],
+      "size": [
+        1.2,
+        1.1,
+        1.2
+      ],
+      "color": [
+        0.3,
+        0.62,
+        0.28
+      ],
+      "kind": {
+        "type": "decor"
+      }
+    },
+    {
+      "id": 17,
+      "name": "Tree 9",
+      "position": [
+        -3.5,
+        0.6,
+        5.5
+      ],
+      "size": [
+        0.35,
+        1.2,
+        0.35
+      ],
+      "color": [
+        0.45,
+        0.3,
+        0.18
+      ],
+      "kind": {
+        "type": "block"
+      }
+    },
+    {
+      "id": 18,
+      "name": "Leaves 9",
+      "position": [
+        -3.5,
+        1.75,
+        5.5
+      ],
+      "size": [
+        1.2,
+        1.1,
+        1.2
+      ],
+      "color": [
+        0.22,
+        0.55,
+        0.3
+      ],
+      "kind": {
+        "type": "decor"
+      }
+    },
+    {
+      "id": 19,
+      "name": "Tree 10",
+      "position": [
+        6.5,
+        0.6,
+        4.5
+      ],
+      "size": [
+        0.35,
+        1.2,
+        0.35
+      ],
+      "color": [
+        0.45,
+        0.3,
+        0.18
+      ],
+      "kind": {
+        "type": "block"
+      }
+    },
+    {
+      "id": 20,
+      "name": "Leaves 10",
+      "position": [
+        6.5,
+        1.75,
+        4.5
+      ],
+      "size": [
+        1.2,
+        1.1,
+        1.2
+      ],
+      "color": [
+        0.3,
+        0.62,
+        0.28
+      ],
+      "kind": {
+        "type": "decor"
+      }
+    },
+    {
+      "id": 21,
+      "name": "Tree 11",
+      "position": [
+        -7.5,
+        0.6,
+        -0.5
+      ],
+      "size": [
+        0.35,
+        1.2,
+        0.35
+      ],
+      "color": [
+        0.45,
+        0.3,
+        0.18
+      ],
+      "kind": {
+        "type": "block"
+      }
+    },
+    {
+      "id": 22,
+      "name": "Leaves 11",
+      "position": [
+        -7.5,
+        1.75,
+        -0.5
+      ],
+      "size": [
+        1.2,
+        1.1,
+        1.2
+      ],
+      "color": [
+        0.22,
+        0.55,
+        0.3
+      ],
+      "kind": {
+        "type": "decor"
+      }
+    },
+    {
+      "id": 23,
+      "name": "Rock",
+      "position": [
+        -3.0,
+        0.3,
+        8.0
+      ],
+      "size": [
+        1.0,
+        0.6,
+        1.0
+      ],
+      "color": [
+        0.55,
+        0.56,
+        0.6
+      ],
+      "kind": {
+        "type": "block"
+      }
+    },
+    {
+      "id": 24,
+      "name": "Rock",
+      "position": [
+        3.0,
+        0.4,
+        7.5
+      ],
+      "size": [
+        1.0,
+        0.8,
+        1.0
+      ],
+      "color": [
+        0.55,
+        0.56,
+        0.6
+      ],
+      "kind": {
+        "type": "block"
+      }
+    },
+    {
+      "id": 25,
+      "name": "Rock",
+      "position": [
+        -5.0,
+        0.25,
+        6.5
+      ],
+      "size": [
+        1.0,
+        0.5,
+        1.0
+      ],
+      "color": [
+        0.55,
+        0.56,
+        0.6
+      ],
+      "kind": {
+        "type": "block"
+      }
+    },
+    {
+      "id": 26,
+      "name": "Signal Tower",
+      "position": [
+        0.5,
+        3.0,
+        -6.5
+      ],
+      "size": [
+        1.0,
+        3.0,
+        1.0
+      ],
+      "color": [
+        0.62,
+        0.42,
+        0.26
+      ],
+      "kind": {
+        "type": "block"
+      }
+    },
+    {
+      "id": 27,
+      "name": "Signal Fire",
+      "position": [
+        0.5,
+        4.75,
+        -6.5
+      ],
+      "size": [
+        0.6,
+        0.5,
+        0.6
+      ],
+      "color": [
+        0.95,
+        0.55,
+        0.2
+      ],
+      "kind": {
+        "type": "decor"
+      }
+    },
+    {
+      "id": 28,
+      "name": "Mara",
+      "position": [
+        0.5,
+        0.9,
+        7.5
+      ],
+      "size": [
+        0.5,
+        1.8,
+        0.5
+      ],
+      "color": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "character": {
+        "body": {
+          "style": 1,
+          "color": [
+            224,
+            172,
+            130
+          ]
+        },
+        "hair": {
+          "style": 2,
+          "color": [
+            70,
+            45,
+            30
+          ]
+        },
+        "top": {
+          "style": 0,
+          "color": [
+            40,
+            120,
+            150
+          ]
+        },
+        "bottom": {
+          "style": 0,
+          "color": [
+            60,
+            70,
+            90
+          ]
+        },
+        "shoes": {
+          "style": 0,
+          "color": [
+            236,
+            236,
+            236
+          ]
+        }
+      },
+      "kind": {
+        "type": "player",
+        "speed": 4.5,
+        "jump_speed": 8.5
+      }
+    },
+    {
+      "id": 29,
+      "name": "Village Elder",
+      "position": [
+        -1.5,
+        0.9,
+        8.5
+      ],
+      "size": [
+        0.5,
+        1.8,
+        0.5
+      ],
+      "color": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "character": {
+        "body": {
+          "style": 1,
+          "color": [
+            190,
+            140,
+            100
+          ]
+        },
+        "hair": {
+          "style": 1,
+          "color": [
+            210,
+            210,
+            210
+          ]
+        },
+        "top": {
+          "style": 1,
+          "color": [
+            120,
+            90,
+            60
+          ]
+        },
+        "bottom": {
+          "style": 0,
+          "color": [
+            80,
+            70,
+            60
+          ]
+        },
+        "shoes": {
+          "style": 0,
+          "color": [
+            236,
+            236,
+            236
+          ]
+        }
+      },
+      "kind": {
+        "type": "decor"
+      }
+    },
+    {
+      "id": 30,
+      "name": "Friend",
+      "position": [
+        2.5,
+        0.9,
+        8.5
+      ],
+      "size": [
+        0.5,
+        1.8,
+        0.5
+      ],
+      "color": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "character": {
+        "body": {
+          "style": 1,
+          "color": [
+            150,
+            100,
+            70
+          ]
+        },
+        "hair": {
+          "style": 3,
+          "color": [
+            30,
+            25,
+            20
+          ]
+        },
+        "top": {
+          "style": 0,
+          "color": [
+            200,
+            170,
+            60
+          ]
+        },
+        "bottom": {
+          "style": 0,
+          "color": [
+            60,
+            60,
+            70
+          ]
+        },
+        "shoes": {
+          "style": 0,
+          "color": [
+            236,
+            236,
+            236
+          ]
+        }
+      },
+      "kind": {
+        "type": "decor"
+      }
+    },
+    {
+      "id": 31,
+      "name": "Supplies",
+      "position": [
+        1.5,
+        0.85,
+        -1.0
+      ],
+      "size": [
+        0.4,
+        0.4,
+        0.4
+      ],
+      "color": [
+        0.95,
+        0.78,
+        0.25
+      ],
+      "kind": {
+        "type": "decor"
+      },
+      "role": {
+        "role": "pickup",
+        "item": "Supplies",
+        "amount": 1,
+        "heal": 0
+      }
+    },
+    {
+      "id": 32,
+      "name": "Supplies",
+      "position": [
+        -1.5,
+        0.85,
+        1.0
+      ],
+      "size": [
+        0.4,
+        0.4,
+        0.4
+      ],
+      "color": [
+        0.95,
+        0.78,
+        0.25
+      ],
+      "kind": {
+        "type": "decor"
+      },
+      "role": {
+        "role": "pickup",
+        "item": "Supplies",
+        "amount": 1,
+        "heal": 0
+      }
+    },
+    {
+      "id": 33,
+      "name": "Supplies",
+      "position": [
+        5.5,
+        0.35,
+        -0.5
+      ],
+      "size": [
+        0.4,
+        0.4,
+        0.4
+      ],
+      "color": [
+        0.95,
+        0.78,
+        0.25
+      ],
+      "kind": {
+        "type": "decor"
+      },
+      "role": {
+        "role": "pickup",
+        "item": "Supplies",
+        "amount": 1,
+        "heal": 0
+      }
+    },
+    {
+      "id": 34,
+      "name": "Supplies",
+      "position": [
+        -5.5,
+        0.35,
+        -3.5
+      ],
+      "size": [
+        0.4,
+        0.4,
+        0.4
+      ],
+      "color": [
+        0.95,
+        0.78,
+        0.25
+      ],
+      "kind": {
+        "type": "decor"
+      },
+      "role": {
+        "role": "pickup",
+        "item": "Supplies",
+        "amount": 1,
+        "heal": 0
+      }
+    },
+    {
+      "id": 35,
+      "name": "Supplies",
+      "position": [
+        3.5,
+        0.35,
+        5.5
+      ],
+      "size": [
+        0.4,
+        0.4,
+        0.4
+      ],
+      "color": [
+        0.95,
+        0.78,
+        0.25
+      ],
+      "kind": {
+        "type": "decor"
+      },
+      "role": {
+        "role": "pickup",
+        "item": "Supplies",
+        "amount": 1,
+        "heal": 0
+      }
+    },
+    {
+      "id": 36,
+      "name": "Supplies",
+      "position": [
+        -3.5,
+        0.35,
+        3.5
+      ],
+      "size": [
+        0.4,
+        0.4,
+        0.4
+      ],
+      "color": [
+        0.95,
+        0.78,
+        0.25
+      ],
+      "kind": {
+        "type": "decor"
+      },
+      "role": {
+        "role": "pickup",
+        "item": "Supplies",
+        "amount": 1,
+        "heal": 0
+      }
+    },
+    {
+      "id": 37,
+      "name": "Water flask",
+      "position": [
+        -7.5,
+        0.35,
+        3.5
+      ],
+      "size": [
+        0.4,
+        0.4,
+        0.4
+      ],
+      "color": [
+        0.4,
+        0.7,
+        0.95
+      ],
+      "kind": {
+        "type": "decor"
+      },
+      "role": {
+        "role": "pickup",
+        "item": "Water flask",
+        "amount": 1,
+        "heal": 1,
+        "message": {
+          "speaker": "",
+          "text": "Fresh water. You feel stronger.",
+          "translations": {
+            "pt-BR": "Água fresca. Você se sente mais forte."
+          },
+          "pause": false
+        }
+      }
+    },
+    {
+      "id": 38,
+      "name": "Water flask",
+      "position": [
+        7.5,
+        0.35,
+        2.5
+      ],
+      "size": [
+        0.4,
+        0.4,
+        0.4
+      ],
+      "color": [
+        0.4,
+        0.7,
+        0.95
+      ],
+      "kind": {
+        "type": "decor"
+      },
+      "role": {
+        "role": "pickup",
+        "item": "Water flask",
+        "amount": 1,
+        "heal": 1,
+        "message": {
+          "speaker": "",
+          "text": "Fresh water. You feel stronger.",
+          "translations": {
+            "pt-BR": "Água fresca. Você se sente mais forte."
+          },
+          "pause": false
+        }
+      }
+    },
+    {
+      "id": 39,
+      "name": "Gull",
+      "position": [
+        -1.5,
+        1.4,
+        -1.5
+      ],
+      "size": [
+        0.5,
+        1.8,
+        0.5
+      ],
+      "color": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "character": {
+        "body": {
+          "style": 1,
+          "color": [
+            230,
+            190,
+            150
+          ]
+        },
+        "hair": {
+          "style": 4,
+          "color": [
+            200,
+            160,
+            60
+          ]
+        },
+        "top": {
+          "style": 1,
+          "color": [
+            170,
+            50,
+            50
+          ]
+        },
+        "bottom": {
+          "style": 0,
+          "color": [
+            50,
+            50,
+            60
+          ]
+        },
+        "shoes": {
+          "style": 0,
+          "color": [
+            236,
+            236,
+            236
+          ]
+        }
+      },
+      "kind": {
+        "type": "decor"
+      },
+      "role": {
+        "role": "rival",
+        "moves": "wander",
+        "speed": 2.0,
+        "wander": 3,
+        "path": [],
+        "chase": true,
+        "sight": 3.5,
+        "chase_speed": 3.2,
+        "damage": 1
+      }
+    },
+    {
+      "id": 40,
+      "name": "Reed",
+      "position": [
+        4.5,
+        0.9,
+        -0.5
+      ],
+      "size": [
+        0.5,
+        1.8,
+        0.5
+      ],
+      "color": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "character": {
+        "body": {
+          "style": 1,
+          "color": [
+            170,
+            120,
+            80
+          ]
+        },
+        "hair": {
+          "style": 0,
+          "color": [
+            20,
+            20,
+            20
+          ]
+        },
+        "top": {
+          "style": 0,
+          "color": [
+            170,
+            50,
+            50
+          ]
+        },
+        "bottom": {
+          "style": 0,
+          "color": [
+            70,
+            50,
+            40
+          ]
+        },
+        "shoes": {
+          "style": 0,
+          "color": [
+            236,
+            236,
+            236
+          ]
+        }
+      },
+      "kind": {
+        "type": "decor"
+      },
+      "role": {
+        "role": "rival",
+        "moves": "patrol",
+        "speed": 2.0,
+        "wander": 4,
+        "path": [
+          [
+            4,
+            -1
+          ],
+          [
+            7,
+            -1
+          ],
+          [
+            7,
+            3
+          ],
+          [
+            4,
+            3
+          ]
+        ],
+        "chase": true,
+        "sight": 3.0,
+        "chase_speed": 3.2,
+        "damage": 1
+      }
+    },
+    {
+      "id": 41,
+      "name": "Flint",
+      "position": [
+        -2.5,
+        0.9,
+        -4.5
+      ],
+      "size": [
+        0.5,
+        1.8,
+        0.5
+      ],
+      "color": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "character": {
+        "body": {
+          "style": 1,
+          "color": [
+            200,
+            150,
+            110
+          ]
+        },
+        "hair": {
+          "style": 1,
+          "color": [
+            90,
+            50,
+            30
+          ]
+        },
+        "top": {
+          "style": 1,
+          "color": [
+            170,
+            50,
+            50
+          ]
+        },
+        "bottom": {
+          "style": 0,
+          "color": [
+            40,
+            40,
+            40
+          ]
+        },
+        "shoes": {
+          "style": 0,
+          "color": [
+            236,
+            236,
+            236
+          ]
+        }
+      },
+      "kind": {
+        "type": "decor"
+      },
+      "role": {
+        "role": "rival",
+        "moves": "stand",
+        "speed": 2.0,
+        "wander": 4,
+        "path": [],
+        "chase": true,
+        "sight": 3.0,
+        "chase_speed": 3.0,
+        "damage": 1
+      }
+    },
+    {
+      "id": 42,
+      "name": "Start",
+      "position": [
+        0.5,
+        1.0,
+        7.5
+      ],
+      "size": [
+        2.0,
+        2.0,
+        2.0
+      ],
+      "color": [
+        0.65,
+        0.45,
+        0.95
+      ],
+      "kind": {
+        "type": "decor"
+      },
+      "role": {
+        "role": "trigger",
+        "message": {
+          "speaker": "Village Elder",
+          "text": "The tide is out, Mara. Find supplies on the island, then light the signal tower before the water comes back. Stay away from the others.",
+          "translations": {
+            "pt-BR": "A maré está baixa, Mara. Encontre suprimentos na ilha e depois acenda a torre de sinal antes que a água volte. Fique longe dos outros."
+          },
+          "pause": true
+        },
+        "once": true
+      }
+    },
+    {
+      "id": 43,
+      "name": "Bell Rock",
+      "position": [
+        0.5,
+        1.0,
+        3.5
+      ],
+      "size": [
+        4.0,
+        2.0,
+        1.0
+      ],
+      "color": [
+        0.65,
+        0.45,
+        0.95
+      ],
+      "kind": {
+        "type": "decor"
+      },
+      "role": {
+        "role": "trigger",
+        "message": {
+          "speaker": "",
+          "text": "The Bell Rock. Supplies lie near it, but the others want them too.",
+          "translations": {
+            "pt-BR": "A Pedra do Sino. Há suprimentos perto dela, mas os outros também querem."
+          },
+          "pause": false
+        },
+        "once": true
+      }
+    },
+    {
+      "id": 44,
+      "name": "Hill",
+      "position": [
+        0.5,
+        1.0,
+        -3.5
+      ],
+      "size": [
+        5.0,
+        2.0,
+        1.0
+      ],
+      "color": [
+        0.65,
+        0.45,
+        0.95
+      ],
+      "kind": {
+        "type": "decor"
+      },
+      "role": {
+        "role": "trigger",
+        "message": {
+          "speaker": "",
+          "text": "The signal tower is at the top of the hill.",
+          "translations": {
+            "pt-BR": "A torre de sinal fica no alto do morro."
+          },
+          "pause": false
+        },
+        "once": true
+      }
+    }
+  ],
+  "rules": {
+    "health": 3,
+    "time_limit": 180.0,
+    "goals": [
+      {
+        "goal": "collect",
+        "item": "Supplies",
+        "count": 4
+      },
+      {
+        "goal": "reach",
+        "target": 26
+      }
+    ]
+  }
+}

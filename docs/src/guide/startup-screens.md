@@ -18,6 +18,7 @@ The top of the editor shows the screens in the order that they show:
 - Click a screen to edit it.
 - Click **+ Splash** to add a splash screen.
 - Click **+ Menu** to add a menu screen. A project has one menu screen at most.
+- Click **Settings** to edit the settings screen. See [Game settings](game-settings.md).
 
 ## The canvas
 
@@ -71,9 +72,12 @@ Each button has an **On click** action:
 | --- | --- |
 | Start the game | Starts the game. In play test, Strator opens the scene that is open in the editor. |
 | Open scene | Starts the game in the scene that you select. |
+| Open the settings | Opens the settings screen. See [Game settings](game-settings.md). |
 | Quit | Closes the game. In play test, Strator goes back to the editor. |
 
 A player can select a button with the mouse, or with Up, Down and Tab. Enter or Space uses the button.
+
+To translate the texts and the buttons, see [Translate the game](game-settings.md#translate-the-game).
 
 When you rename a scene, the buttons that open it use the new name.
 When you delete a scene, the buttons that open it change to **Start the game**.

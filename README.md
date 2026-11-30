@@ -39,11 +39,14 @@ You make levels in an editor, and then you play them in the same window.
 - A "Made with Strator" screen, then your own splash screens, for example a logo or an advisory.
 - A free-layout editor: place texts, images and buttons on a 1280 × 720 canvas.
 - A skip rule for each splash screen: any time, after a time or never.
-- A menu screen with buttons that start the game, open a scene or quit.
+- A menu screen with buttons that start the game, open a scene, open the settings or quit.
+- A game settings screen: resolution, full screen, VSync, graphics quality, text size, volume and language.
+  Select the settings that show and the style. The player can open the settings from the menu or with a key during the game.
+- Game translations: add languages to the game and translate the texts and buttons of the startup screens.
 
 ### For all projects
 
-- Play mode in the editor. Press **F5** to play and **Esc** to stop.
+- Play mode in the editor. Press **F5** to play and **F6** to stop. **Esc** opens the game settings.
   You can show or skip the startup screens while you test.
 - Undo and redo, and automatic save of the library files.
 - A shared library: export characters, movements and assets from one project, and import them into a different project.

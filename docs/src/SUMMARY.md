@@ -22,6 +22,7 @@
 - [The movement editor](guide/movement-editor.md)
 - [The shared library](guide/shared-library.md)
 - [Startup screens](guide/startup-screens.md)
+- [Game settings](guide/game-settings.md)
 - [Play mode](guide/play-mode.md)
 - [Languages](guide/languages.md)
 

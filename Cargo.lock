@@ -5240,6 +5240,7 @@ dependencies = [
  "strator-physics2d",
  "strator-physics3d",
  "strator-project",
+ "winit",
 ]
 
 [[package]]

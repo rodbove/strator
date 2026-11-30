@@ -69,6 +69,7 @@ A `motions` field on a character points to a movement in one of two ways:
 | `splashes` | A list of splash screens, in the order that they show. |
 | `menu` | The menu screen. The field is not there when the project has no menu. |
 | `play_test` | The play test options: `splashes` and `menu`, `true` or `false`. |
+| `settings` | The game settings. See [Game settings](#game-settings). |
 
 Each screen has a `name`, a `background` color, a list of `items`, a `duration` and a `fade` time in seconds, and a `skip` rule.
 The `skip` rule is `{"rule": "any"}`, `{"rule": "after", "seconds": 1.5}` or `{"rule": "never"}`.
@@ -78,11 +79,23 @@ Each item has an `id`, a `rect` with `[x, y, width, height]` on the canvas, and 
 
 | Kind | Fields |
 | --- | --- |
-| `text` | `text`, `size`, `color`, `align` (`left`, `center` or `right`) |
+| `text` | `text`, `translations`, `size`, `color`, `align` (`left`, `center` or `right`) |
 | `image` | `asset`, a file name in `assets/` |
-| `button` | `text`, `size`, `color`, `fill`, `action` |
+| `button` | `text`, `translations`, `size`, `color`, `fill`, `action` |
 
-A button `action` is `{"do": "start"}`, `{"do": "scene", "scene": "Level 2"}` or `{"do": "quit"}`.
+A button `action` is `{"do": "start"}`, `{"do": "scene", "scene": "Level 2"}`, `{"do": "settings"}` or `{"do": "quit"}`.
+The `translations` field has one text for each language code, for example `{"pt-BR": "Iniciar"}`.
+The field is not there when the item has no translations.
+
+### Game settings
+
+| Field | Meaning |
+| --- | --- |
+| `languages` | A list of `code` and `name`. The first language is the primary language. |
+| `shown` | The settings that show, `true` or `false`: `resolution`, `fullscreen`, `vsync`, `graphics`, `text_scale`, `master_volume`, `music_volume`, `effects_volume`, `language`. |
+| `defaults` | The default values. The fields have the same names as in `shown`. `resolution` is `[width, height]`. `graphics` is `low`, `medium` or `high`. Volumes and `text_scale` are numbers, where 1 is 100%. |
+| `style` | `title`, `title_translations`, `backdrop`, `panel`, `text` and `accent` colors, `text_size` and `align`. |
+| `in_game` | `enabled`, `true` or `false`, and `keys`: a list of `escape`, `tab`, `p`, `m`, `f1` or `f10`. |
 
 ## User settings
 

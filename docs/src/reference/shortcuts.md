@@ -53,7 +53,16 @@
 | Any key, click | Skip a splash screen, when its skip rule lets you |
 | Up, Down, Tab | Select a menu button |
 | Enter, Space, click | Use the menu button |
-| Esc | Go back to the editor |
+| Esc | Close the settings screen, or go back to the editor |
+| F6 | Go back to the editor |
+
+## Play mode
+
+| Input | Action |
+| --- | --- |
+| F6 | Stop play mode |
+| Esc | Open or close the game settings. When the settings do not use Esc, Esc stops play mode. |
+| R | Put the player back at the start |
 
 ## Mouse
 

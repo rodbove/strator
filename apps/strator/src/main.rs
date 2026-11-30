@@ -7,6 +7,7 @@ mod intro;
 mod iso;
 mod launcher;
 mod model;
+mod options;
 mod play;
 mod play3d;
 mod preview3d;
@@ -57,6 +58,7 @@ fn main() {
         play3d::plugin,
         preview3d::plugin,
         intro::plugin,
+        options::plugin,
     ))
     .add_systems(Last, close_requested)
     .run();

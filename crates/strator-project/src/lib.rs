@@ -1,5 +1,6 @@
 mod characters;
 mod error;
+mod game_settings;
 mod motions;
 mod names;
 mod project;
@@ -10,6 +11,10 @@ mod startup;
 
 pub use characters::{CHARACTERS_FILE, CharacterLibrary, SavedCharacter};
 pub use error::ProjectError;
+pub use game_settings::{
+    GameKey, GameLanguage, GameSettings, InGameSettings, MAX_TEXT_SCALE, MIN_TEXT_SCALE,
+    PlayerOptions, Quality, RESOLUTIONS, SettingsStyle, ShownSettings,
+};
 pub use motions::{MOTIONS_FILE, MotionLibrary, SavedMotion};
 pub use names::validate_name;
 pub use project::{ASSETS_DIR, MANIFEST_FILE, Manifest, Project, ProjectKind, SCENES_DIR};
@@ -21,5 +26,5 @@ pub use scene3d::{
 pub use shared::{SharedLibrary, copy_character};
 pub use startup::{
     Align, ButtonAction, CANVAS_HEIGHT, CANVAS_WIDTH, Item, ItemKind, MIN_ITEM_SIZE, PlayTest,
-    STARTUP_FILE, Screen, Skip, Startup,
+    STARTUP_FILE, Screen, Skip, Startup, Translations,
 };

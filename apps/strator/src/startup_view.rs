@@ -49,6 +49,7 @@ pub fn used_assets(startup: &Startup) -> Vec<String> {
 pub struct Layout {
     pub canvas: egui::Rect,
     pub scale: f32,
+    pub text_scale: f32,
 }
 
 impl Layout {
@@ -60,6 +61,7 @@ impl Layout {
         Self {
             canvas: egui::Rect::from_center_size(area.center(), size),
             scale,
+            text_scale: 1.0,
         }
     }
 
@@ -91,6 +93,7 @@ pub fn paint(
     screen: &Screen,
     textures: &Textures,
     highlight: Option<u64>,
+    language: Option<&str>,
 ) {
     painter.rect_filled(painter.clip_rect(), 0.0, rgb(screen.background));
     for item in &screen.items {
@@ -98,14 +101,12 @@ pub fn paint(
         let clipped = painter.with_clip_rect(rect.intersect(painter.clip_rect()));
         match &item.kind {
             ItemKind::Text {
-                text,
-                size,
-                color,
-                align,
+                size, color, align, ..
             } => {
+                let text = item.kind.shown_text(language).unwrap_or_default();
                 let galley = clipped.layout(
-                    text.clone(),
-                    egui::FontId::proportional((size * layout.scale).max(1.0)),
+                    text.to_string(),
+                    egui::FontId::proportional((size * layout.scale * layout.text_scale).max(1.0)),
                     rgb(*color),
                     rect.width(),
                 );
@@ -143,12 +144,9 @@ pub fn paint(
                 }
             },
             ItemKind::Button {
-                text,
-                size,
-                color,
-                fill,
-                ..
+                size, color, fill, ..
             } => {
+                let text = item.kind.shown_text(language).unwrap_or_default();
                 let active = highlight == Some(item.id);
                 let fill = if active {
                     lighter(*fill, 0.18)
@@ -168,7 +166,7 @@ pub fn paint(
                     rect.center(),
                     egui::Align2::CENTER_CENTER,
                     text,
-                    egui::FontId::proportional((size * layout.scale).max(1.0)),
+                    egui::FontId::proportional((size * layout.scale * layout.text_scale).max(1.0)),
                     rgb(*color),
                 );
             }
@@ -203,6 +201,7 @@ pub fn strator_screen() -> Screen {
         [340.0, 480.0, 600.0, 110.0],
         ItemKind::Text {
             text: "Strator".into(),
+            translations: Default::default(),
             size: 88.0,
             color: [240, 242, 248],
             align: Align::Center,
@@ -212,7 +211,18 @@ pub fn strator_screen() -> Screen {
 }
 
 pub fn paint_strator(painter: &egui::Painter, layout: &Layout) {
-    paint(painter, layout, &strator_screen(), &Textures::new(), None);
+    let plain = Layout {
+        text_scale: 1.0,
+        ..*layout
+    };
+    paint(
+        painter,
+        &plain,
+        &strator_screen(),
+        &Textures::new(),
+        None,
+        None,
+    );
     let center = layout.canvas.min + egui::vec2(CANVAS_WIDTH * 0.5, 250.0) * layout.scale;
     let layers = [
         ([86, 150, 220], 60.0),

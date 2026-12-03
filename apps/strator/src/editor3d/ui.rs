@@ -327,6 +327,34 @@ fn entities_section(
                     ws.add_entity(Entity3d::trigger(at, &t("trigger_default_text")));
                     ui.close();
                 }
+                if ui
+                    .button(t("door"))
+                    .on_hover_text(t("door_hint_editor"))
+                    .clicked()
+                {
+                    let size = Vec3::new(1.0, 2.0, 1.0);
+                    let at = spawn_point(ws, view, size);
+                    let current = ws.current.clone().unwrap_or_default();
+                    let target = ws
+                        .scenes
+                        .iter()
+                        .find(|s| **s != current)
+                        .cloned()
+                        .unwrap_or(current);
+                    ws.add_entity(Entity3d::door(at, &target));
+                    ui.close();
+                }
+                if ui
+                    .button(t("arrival"))
+                    .on_hover_text(t("arrival_hint"))
+                    .clicked()
+                {
+                    let size = Vec3::new(1.0, 0.2, 1.0);
+                    let at = spawn_point(ws, view, size);
+                    let number = ws.scene.arrival_names().len() + 1;
+                    ws.add_entity(Entity3d::arrival(at, &format!("{} {number}", t("arrival"))));
+                    ui.close();
+                }
                 ui.separator();
                 ui.menu_button(t("character"), |ui| {
                     action = library::character_menu(ui, ws);
@@ -380,6 +408,9 @@ fn inspector(
     };
     let items = ws.scene.items();
     let languages = ws.startup.settings.languages.clone();
+    let scenes = ws.scenes.clone();
+    let current = ws.current.clone().unwrap_or_default();
+    let here = ws.scene.arrival_names();
     let entity = ws.scene.get_mut(id).expect("selected entity exists");
     ui.strong(format!("{} #{}", game_ui::kind_label(entity), entity.id));
     ui.add_space(4.0);
@@ -437,13 +468,25 @@ fn inspector(
             });
             ui.end_row();
 
-            if entity.character.is_none() && !entity.is_trigger() {
+            if entity.character.is_none() && !entity.is_area() {
                 ui.label(t("color"));
                 shared::color_edit(ui, &mut entity.color);
                 ui.end_row();
             }
 
-            game_ui::role_rows(ui, entity, &items, pick_path, &languages);
+            game_ui::role_rows(
+                ui,
+                entity,
+                pick_path,
+                &game_ui::RoleContext {
+                    items: &items,
+                    languages: &languages,
+                    scenes: &scenes,
+                    current: &current,
+                    here: &here,
+                    project: &ws.project,
+                },
+            );
 
             if let EntityKind::Player(settings) = &mut entity.kind {
                 ui.label(t("speed"));

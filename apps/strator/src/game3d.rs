@@ -4,7 +4,10 @@ use bevy::prelude::*;
 use bevy_egui::egui;
 use strator_library::motion::MotionSet;
 use strator_physics3d::{Aabb, Grid, find_path};
-use strator_project::{GameRules, Goal, Message, Rival, RivalMove, SettingsStyle, TILE_STEP};
+use strator_project::{
+    Carry, Door, DoorUse, Entity3d, EntityKind, GameRules, Goal, Message, Rival, RivalMove, Role,
+    Scene3d, SettingsStyle, TILE_STEP,
+};
 
 use crate::draw;
 use crate::i18n::{t, tf};
@@ -40,6 +43,13 @@ impl Inventory {
             return;
         }
         *self.counts.entry(item.to_string()).or_insert(0) += amount;
+    }
+
+    pub fn with(mut self, names: &[String]) -> Self {
+        for name in names {
+            self.counts.entry(name.clone()).or_insert(0);
+        }
+        self
     }
 
     pub fn count(&self, item: &str) -> u32 {
@@ -333,6 +343,20 @@ impl Progress {
         }
     }
 
+    pub fn carried(&self, rules: &GameRules) -> Self {
+        let health = if self.max_health == 0 {
+            rules.health
+        } else {
+            self.health.min(rules.health)
+        };
+        Self {
+            health,
+            max_health: rules.health,
+            elapsed: self.elapsed,
+            ..Self::default()
+        }
+    }
+
     pub fn has_health(&self) -> bool {
         self.max_health > 0
     }
@@ -389,6 +413,7 @@ const READ_PER_LETTER: f32 = 0.05;
 
 #[derive(Component, Debug, Clone)]
 pub struct Trigger3d {
+    pub id: u64,
     pub message: Message,
     pub once: bool,
     pub area: Aabb,
@@ -406,6 +431,81 @@ impl Trigger3d {
         }
         self.fired = true;
         Some(self.message.clone())
+    }
+}
+
+#[derive(Debug, Clone, Default)]
+pub struct SceneMemory {
+    pub taken: BTreeSet<u64>,
+    pub fired: BTreeSet<u64>,
+}
+
+#[derive(Resource, Debug, Clone, Default)]
+pub struct Journey {
+    scenes: BTreeMap<String, SceneMemory>,
+}
+
+impl Journey {
+    pub fn scene(&self, name: &str) -> Option<&SceneMemory> {
+        self.scenes.get(name)
+    }
+
+    pub fn scene_mut(&mut self, name: &str) -> &mut SceneMemory {
+        self.scenes.entry(name.to_string()).or_default()
+    }
+}
+
+#[derive(Resource, Debug, Clone)]
+pub struct Travel {
+    pub arrival: String,
+    pub carry: Carry,
+    pub player: Option<Entity3d>,
+    pub inventory: Inventory,
+    pub progress: Progress,
+}
+
+pub fn bring_player(scene: &mut Scene3d, mut player: Entity3d) {
+    let lift = player.size.y * 0.5 + 0.01;
+    player.position = scene
+        .player()
+        .map(|p| p.position)
+        .or_else(|| {
+            scene
+                .entities
+                .iter()
+                .find(|e| e.role == Some(Role::Arrival))
+                .map(|a| Vec3::new(a.position.x, a.min().y + lift, a.position.z))
+        })
+        .unwrap_or_else(|| {
+            let ground = scene.tile(0, 0).map_or(0.0, |t| t.top());
+            Vec3::new(0.5, ground + lift, 0.5)
+        });
+    scene
+        .entities
+        .retain(|e| !matches!(e.kind, EntityKind::Player(_)));
+    scene.add(player);
+}
+
+#[derive(Component, Debug, Clone)]
+pub struct Door3d {
+    pub name: String,
+    pub door: Door,
+    pub area: Aabb,
+    pub inside: Option<bool>,
+}
+
+impl Door3d {
+    pub fn update(&mut self, player: &Aabb, pressed: bool) -> bool {
+        let inside = self.area.overlaps(player);
+        let was = self.inside.replace(inside);
+        match self.door.use_by {
+            DoorUse::Walk => inside && was == Some(false),
+            DoorUse::Key => inside && pressed,
+        }
+    }
+
+    pub fn shows_hint(&self) -> bool {
+        self.door.use_by == DoorUse::Key && self.inside == Some(true)
     }
 }
 
@@ -521,6 +621,32 @@ pub fn message_box(
         && ctx
             .pointer_interact_pos()
             .is_some_and(|p| viewport.contains(p))
+}
+
+pub fn door_hint(ctx: &egui::Context, viewport: egui::Rect, text: &str, style: &SettingsStyle) {
+    let layer = egui::LayerId::new(egui::Order::Middle, egui::Id::new("door_hint"));
+    let painter = ctx.layer_painter(layer).with_clip_rect(viewport);
+    let galley = painter.layout_no_wrap(
+        text.to_string(),
+        egui::FontId::proportional(18.0),
+        draw::rgb(style.text),
+    );
+    let rect = egui::Rect::from_center_size(
+        egui::pos2(viewport.center().x, viewport.bottom() - 60.0),
+        galley.size() + egui::vec2(32.0, 16.0),
+    );
+    painter.rect_filled(rect, 8.0, draw::rgba(style.panel, 0.9));
+    painter.rect_stroke(
+        rect,
+        8.0,
+        egui::Stroke::new(1.5, draw::rgb(style.accent)),
+        egui::StrokeKind::Inside,
+    );
+    painter.galley(
+        rect.center() - galley.size() * 0.5,
+        galley,
+        draw::rgb(style.text),
+    );
 }
 
 pub fn clock(seconds: f32) -> String {
@@ -917,9 +1043,84 @@ mod tests {
         assert!(story.current.is_none());
     }
 
+    fn door(use_by: DoorUse) -> Door3d {
+        Door3d {
+            name: "Door".into(),
+            door: Door {
+                scene: "House".into(),
+                use_by,
+                ..Door::default()
+            },
+            area: Aabb::new(Vec3::ZERO, Vec3::ONE),
+            inside: None,
+        }
+    }
+
+    #[test]
+    fn walk_door_opens_on_enter_only() {
+        let inside = Aabb::new(Vec3::ZERO, Vec3::splat(0.5));
+        let outside = Aabb::new(Vec3::new(5.0, 0.0, 0.0), Vec3::splat(0.5));
+        let mut arrived = door(DoorUse::Walk);
+        assert!(!arrived.update(&inside, false));
+        let mut walk = door(DoorUse::Walk);
+        assert!(!walk.update(&outside, false));
+        assert!(walk.update(&inside, false));
+        assert!(!walk.update(&inside, false));
+    }
+
+    #[test]
+    fn key_door_opens_on_a_press_inside() {
+        let inside = Aabb::new(Vec3::ZERO, Vec3::splat(0.5));
+        let outside = Aabb::new(Vec3::new(5.0, 0.0, 0.0), Vec3::splat(0.5));
+        let mut key = door(DoorUse::Key);
+        assert!(!key.update(&outside, true));
+        assert!(!key.update(&inside, false));
+        assert!(key.shows_hint());
+        assert!(key.update(&inside, true));
+    }
+
+    #[test]
+    fn brings_the_player_into_a_scene() {
+        let mut room = Scene3d::default();
+        room.set_tile(0, 0, 2, strator_project::TileMaterial::Wood);
+        let mut player = Entity3d::player(Vec3::new(9.0, 0.9, 9.0));
+        player.name = "Mara".into();
+        bring_player(&mut room, player.clone());
+        let arrived = room.player().unwrap();
+        assert_eq!(arrived.name, "Mara");
+        assert_eq!(arrived.position.x, 0.5);
+        assert!(arrived.min().y > 0.99);
+        room.add(Entity3d::arrival(Vec3::new(3.5, 0.1, 3.5), "Hall"));
+        bring_player(&mut room, player.clone());
+        assert_eq!(room.player().unwrap().position.x, 0.5);
+        let mut empty = Scene3d::default();
+        empty.add(Entity3d::arrival(Vec3::new(3.5, 0.1, 3.5), "Hall"));
+        bring_player(&mut empty, player);
+        assert_eq!(empty.player().unwrap().position.x, 3.5);
+        assert_eq!(empty.entities.len(), 2);
+    }
+
+    #[test]
+    fn carries_health_and_time() {
+        let mut progress = Progress::new(&rules(Vec::new()));
+        progress.hit(2);
+        progress.elapsed = 30.0;
+        progress.outcome = Some(Outcome::Lose);
+        let next = progress.carried(&rules(Vec::new()));
+        assert_eq!((next.health, next.max_health, next.elapsed), (1, 3, 30.0));
+        assert_eq!(next.outcome, None);
+        let fresh = Progress::default().carried(&rules(Vec::new()));
+        assert_eq!(fresh.health, 3);
+        let mut inventory = Inventory::default();
+        inventory.add("Key", 1);
+        let inventory = inventory.with(&["Rope".to_string()]);
+        assert_eq!((inventory.count("Key"), inventory.count("Rope")), (1, 0));
+    }
+
     #[test]
     fn fires_a_trigger_on_enter() {
         let mut trigger = Trigger3d {
+            id: 1,
             message: said("Hello", true),
             once: true,
             area: Aabb::new(Vec3::ZERO, Vec3::ONE),

@@ -10,7 +10,8 @@ use crate::editor3d::{Workspace3d, pick_point, spawn_scene};
 use std::collections::BTreeMap;
 
 use crate::game3d::{
-    self, Gait, Inventory, Outcome, Pickup3d, Progress, Rival3d, Story, Target, Trigger3d,
+    self, Door3d, Gait, Inventory, Journey, Outcome, Pickup3d, Progress, Rival3d, Story, Target,
+    Travel, Trigger3d,
 };
 use crate::i18n::{t, tf};
 use crate::intro::{PlayChoice, chosen_scene};
@@ -57,10 +58,16 @@ struct Session3d {
     end_shown: bool,
     story: Story,
     language: Option<String>,
+    door_hint: Option<String>,
+    player: Option<strator_project::Entity3d>,
 }
 
 #[derive(Component)]
-struct Pickup3dHeal(u32, strator_project::Message);
+struct PickupExtra {
+    id: u64,
+    heal: u32,
+    message: strator_project::Message,
+}
 
 pub fn plugin(app: &mut App) {
     app.add_systems(
@@ -71,7 +78,7 @@ pub fn plugin(app: &mut App) {
     .add_systems(
         Update,
         (
-            (controls, click_to_move, simulate, collect, rivals)
+            (controls, click_to_move, simulate, collect, rivals, doors)
                 .chain()
                 .run_if(playing),
             (story, game_rules, animate_idle),
@@ -111,6 +118,14 @@ fn build_grid(scene: &Scene3d, climb: f32) -> Grid {
     grid
 }
 
+type StartInputs<'w> = (
+    Option<Res<'w, PlayChoice>>,
+    Option<Res<'w, crate::options::GameRun>>,
+    Res<'w, crate::options::PlayerStore>,
+    Option<Res<'w, Travel>>,
+    Option<Res<'w, Journey>>,
+);
+
 fn start(
     mut commands: Commands,
     workspace: Res<Workspace3d>,
@@ -118,15 +133,29 @@ fn start(
     mut meshes: ResMut<Assets<Mesh>>,
     mut materials: ResMut<Assets<StandardMaterial>>,
     mut view: ResMut<IsoView>,
-    (choice, game, store): (
-        Option<Res<PlayChoice>>,
-        Option<Res<crate::options::GameRun>>,
-        Res<crate::options::PlayerStore>,
-    ),
+    (choice, game, store, travel, journey): StartInputs,
 ) {
     let (scene_name, loaded) = chosen_scene::<Scene3d>(&workspace, choice.as_deref());
     commands.remove_resource::<PlayChoice>();
-    let scene = loaded.as_ref().unwrap_or(&workspace.scene);
+    commands.remove_resource::<Travel>();
+    let travel = travel.as_deref();
+    let mut scene = loaded.unwrap_or_else(|| workspace.scene.clone());
+    if let Some(player) = travel.and_then(|t| t.player.clone()) {
+        game3d::bring_player(&mut scene, player);
+    }
+    let scene = &scene;
+    if travel.is_none() {
+        commands.insert_resource(Journey::default());
+    }
+    let memory = travel
+        .filter(|t| t.carry.keeps_scenes())
+        .and(journey.as_deref())
+        .and_then(|j| j.scene(&scene_name))
+        .cloned()
+        .unwrap_or_default();
+    let arrival = travel
+        .and_then(|t| scene.arrival(&t.arrival))
+        .map(|a| Vec3::new(a.position.x, a.min().y, a.position.z));
     let mut solids: Vec<Aabb> = scene
         .tiles
         .iter()
@@ -165,16 +194,33 @@ fn start(
                         base: entity.position,
                         size: entity.size,
                     },
-                    Pickup3dHeal(pickup.heal, pickup.message.clone()),
+                    PickupExtra {
+                        id: entity.id,
+                        heal: pickup.heal,
+                        message: pickup.message.clone(),
+                    },
                 ));
+                if memory.taken.contains(&entity.id) {
+                    commands.entity(spawned).despawn();
+                    return;
+                }
+            }
+            if let Some(door) = entity.role.as_ref().and_then(|r| r.door()) {
+                commands.entity(spawned).insert(Door3d {
+                    name: entity.name.trim().to_string(),
+                    door: door.clone(),
+                    area: Aabb::new(entity.position, entity.size),
+                    inside: None,
+                });
             }
             if let Some(trigger) = entity.role.as_ref().and_then(|r| r.trigger()) {
                 commands.entity(spawned).insert(Trigger3d {
+                    id: entity.id,
                     message: trigger.message.clone(),
                     once: trigger.once,
                     area: Aabb::new(entity.position, entity.size),
                     inside: false,
-                    fired: false,
+                    fired: memory.fired.contains(&entity.id),
                 });
             }
             if let Some(rival) = entity.role.as_ref().and_then(|r| r.rival())
@@ -216,6 +262,7 @@ fn start(
 
     let params_climb = Params::new(scene.gravity, 1.0, 1.0).step_height;
     if let Some((spawned, position, size, settings, motions)) = player_spawned {
+        let position = arrival.map_or(position, |feet| feet + Vec3::Y * (size.y * 0.5 + 0.01));
         let params = Params::new(scene.gravity, settings.speed, settings.jump_speed);
         commands.entity(spawned).insert(Player3d {
             body: Body::new(position, size),
@@ -232,6 +279,13 @@ fn start(
         view.height = view.height.min(14.0);
     }
 
+    let (inventory, progress) = match travel.filter(|t| t.carry.keeps_player()) {
+        Some(t) => (
+            t.inventory.clone().with(&scene.items()),
+            t.progress.carried(&scene.rules),
+        ),
+        None => (Inventory::new(&scene.items()), Progress::new(&scene.rules)),
+    };
     commands.insert_resource(Session3d {
         scene_name,
         solids,
@@ -240,9 +294,9 @@ fn start(
         editor_view,
         has_player,
         marker: None,
-        inventory: Inventory::new(&scene.items()),
+        inventory,
         rules: scene.rules.clone(),
-        progress: Progress::new(&scene.rules),
+        progress,
         targets: scene
             .entities
             .iter()
@@ -258,6 +312,8 @@ fn start(
             .collect(),
         end_shown: false,
         story: Story::default(),
+        door_hint: None,
+        player: scene.player().cloned(),
         language: game.as_ref().and_then(|g| g.language(&store.current)),
     });
 }
@@ -504,19 +560,24 @@ fn collect(
     mut commands: Commands,
     time: Res<Time>,
     mut session: ResMut<Session3d>,
+    mut journey: ResMut<Journey>,
     players: Query<&Player3d>,
-    mut pickups: Query<(Entity, &Pickup3d, &Pickup3dHeal, &mut Transform)>,
+    mut pickups: Query<(Entity, &Pickup3d, &PickupExtra, &mut Transform)>,
 ) {
     let mut spinning = pickups.transmute_lens::<(&Pickup3d, &mut Transform)>();
     game3d::spin_pickups(&time, &mut spinning.query());
     for player in &players {
-        for (entity, pickup, heal, _) in &pickups {
+        for (entity, pickup, extra, _) in &pickups {
             if game3d::touches(&player.body.aabb, pickup) {
                 session.inventory.add(&pickup.item, pickup.amount);
-                session.progress.heal(heal.0);
-                if !heal.1.is_empty() {
-                    session.story.push(heal.1.clone());
+                session.progress.heal(extra.heal);
+                if !extra.message.is_empty() {
+                    session.story.push(extra.message.clone());
                 }
+                journey
+                    .scene_mut(&session.scene_name)
+                    .taken
+                    .insert(extra.id);
                 commands.entity(entity).despawn();
             }
         }
@@ -577,6 +638,43 @@ fn rivals(
     }
 }
 
+fn doors(
+    mut commands: Commands,
+    keys: Res<ButtonInput<KeyCode>>,
+    workspace: Res<Workspace3d>,
+    mut session: ResMut<Session3d>,
+    mut next: ResMut<NextState<AppState>>,
+    players: Query<&Player3d>,
+    mut doors: Query<&mut Door3d>,
+) {
+    let pressed = keys.just_pressed(KeyCode::KeyE);
+    session.door_hint = None;
+    let mut going = None;
+    for player in &players {
+        for mut door in &mut doors {
+            if door.update(&player.body.aabb, pressed) && going.is_none() {
+                going = Some(door.door.clone());
+            }
+            if door.shows_hint() {
+                session.door_hint = Some(door.name.clone());
+            }
+        }
+    }
+    let Some(door) = going else { return };
+    if !workspace.scenes.contains(&door.scene) {
+        warn!("door leads to a missing scene: {}", door.scene);
+        return;
+    }
+    commands.insert_resource(Travel {
+        arrival: door.arrival,
+        carry: door.carry,
+        player: session.player.clone(),
+        inventory: session.inventory.clone(),
+        progress: session.progress.clone(),
+    });
+    crate::intro::restart(&mut commands, &mut next, &door.scene);
+}
+
 fn playing(session: Option<Res<Session3d>>) -> bool {
     session.is_some_and(|s| s.progress.outcome.is_none() && !s.story.paused())
 }
@@ -585,6 +683,7 @@ fn story(
     time: Res<Time>,
     keys: Res<ButtonInput<KeyCode>>,
     mut session: ResMut<Session3d>,
+    mut journey: ResMut<Journey>,
     players: Query<&Player3d>,
     mut triggers: Query<&mut Trigger3d>,
 ) {
@@ -596,6 +695,10 @@ fn story(
         for mut trigger in &mut triggers {
             if let Some(message) = trigger.enter(&player.body.aabb) {
                 session.story.push(message);
+                journey
+                    .scene_mut(&session.scene_name)
+                    .fired
+                    .insert(trigger.id);
             }
         }
     }
@@ -735,6 +838,11 @@ fn play_ui(
             targets: &session.targets,
         },
     );
+    if session.story.current.is_none()
+        && let Some(name) = &session.door_hint
+    {
+        game3d::door_hint(ctx, viewport, &tf("door_hint", &[("name", name)]), style);
+    }
     if session.progress.outcome.is_none()
         && let Some(message) = &session.story.current
     {

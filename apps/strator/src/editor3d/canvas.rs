@@ -16,6 +16,8 @@ const HOVER: Color = Color::srgba(1.0, 1.0, 1.0, 0.7);
 const PATH: Color = Color::srgb(0.35, 0.85, 1.0);
 const SIGHT: Color = Color::srgba(1.0, 0.35, 0.3, 0.8);
 const TRIGGER: Color = Color::srgb(0.75, 0.5, 1.0);
+const DOOR: Color = Color::srgb(1.0, 0.6, 0.2);
+const ARRIVAL: Color = Color::srgb(0.35, 0.9, 0.55);
 
 #[derive(Component)]
 pub struct Canvas3dEntity;
@@ -567,7 +569,7 @@ pub fn spawn_scene(
         tag(commands, entity, None);
     }
     for entity in &scene.entities {
-        if entity.is_trigger() {
+        if entity.is_area() {
             let spawned = commands
                 .spawn((
                     Transform::from_translation(entity.position),
@@ -665,19 +667,25 @@ fn overlay(mut gizmos: Gizmos, workspace: Res<Workspace3d>, canvas: Res<Canvas3d
             color,
         );
     };
-    for entity in workspace
-        .scene
-        .entities
-        .iter()
-        .filter(|e| e.is_trigger() && workspace.selected != Some(e.id))
-    {
-        cube(&mut gizmos, entity.position, entity.size, TRIGGER);
+    for entity in &workspace.scene.entities {
+        let color = match &entity.role {
+            Some(Role::Trigger(_)) => TRIGGER,
+            Some(Role::Door(_)) => DOOR,
+            Some(Role::Arrival) => ARRIVAL,
+            _ => continue,
+        };
         let ground = Vec3::new(entity.position.x, entity.min().y + 0.03, entity.position.z);
-        gizmos.rect(
-            Isometry3d::new(ground, Quat::from_rotation_x(std::f32::consts::FRAC_PI_2)),
-            Vec2::new(entity.size.x, entity.size.z) * 0.8,
-            TRIGGER,
-        );
+        let flat = Isometry3d::new(ground, Quat::from_rotation_x(std::f32::consts::FRAC_PI_2));
+        if entity.role == Some(Role::Arrival) {
+            gizmos.rect(flat, Vec2::new(entity.size.x, entity.size.z) * 0.8, color);
+            gizmos.circle(flat, entity.size.x.min(entity.size.z) * 0.25, color);
+            gizmos.line(ground, ground + Vec3::Y * 1.2, color);
+            continue;
+        }
+        if workspace.selected != Some(entity.id) {
+            cube(&mut gizmos, entity.position, entity.size, color);
+        }
+        gizmos.rect(flat, Vec2::new(entity.size.x, entity.size.z) * 0.8, color);
     }
     if let Some(entity) = workspace.selected.and_then(|id| workspace.scene.get(id)) {
         cube(&mut gizmos, entity.position, entity.size, SELECT);

@@ -34,6 +34,7 @@ You make levels in an editor, and then you play them in the same window.
 - Health, a time limit and goals: collect items, reach a place or survive.
 - Win and lose screens, or a built-in end panel.
 - Story messages with a speaker and translations, from triggers and pickups.
+- Doors between scenes, with arrival points. A door opens on walk-in or on a key press, and can keep the items and the state of each scene.
 
 ### Characters and movements
 

@@ -18,7 +18,8 @@ pub use effects::{
 };
 pub use error::ProjectError;
 pub use game::{
-    GameRules, Goal, Message, PICKUP_SIZE, Pickup, Rival, RivalMove, Role, Trigger, item_names,
+    Carry, Door, DoorUse, GameRules, Goal, Message, PICKUP_SIZE, Pickup, Rival, RivalMove, Role,
+    Trigger, item_names,
 };
 pub use game_settings::{
     GameKey, GameLanguage, GameSettings, InGameSettings, MAX_TEXT_SCALE, MIN_TEXT_SCALE,

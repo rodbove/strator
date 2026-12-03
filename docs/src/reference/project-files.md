@@ -42,6 +42,9 @@ A goal is `{"goal": "collect", "item": "Supplies", "count": 3}`, `{"goal": "reac
 A trigger role is `{"role": "trigger", "once": true, "message": {...}}`.
 A message has `speaker`, `text`, `translations` (a map from a language code to a text) and `pause`.
 A pickup can also have a `message`.
+A door role is `{"role": "door", "scene": "House", "arrival": "Front door", "use": "walk", "carry": "all"}`.
+`use` is `walk` or `key`. `carry` is `all`, `player` or `nothing`.
+An arrival point is `{"role": "arrival"}`. Doors find it by its entity `name`.
 The startup file can have `win` and `lose` screens, with the same fields as the `menu` screen.
 
 A 3D tile has `x`, `z`, a `height` level and a `material`.

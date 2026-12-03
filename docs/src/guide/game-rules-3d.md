@@ -176,3 +176,74 @@ During play, the trigger is not visible.
 A pickup can also have a message.
 The message shows when the player takes the pickup.
 Leave the text empty for no message.
+
+## Doors and scenes
+
+A door takes the player from one scene to a different scene, or to a different place in the same scene.
+Use doors for levels, for the rooms of a house, or for paths between areas.
+
+A door is an invisible area, like a trigger.
+To show a door, put a box or a model at the same place.
+
+### Add a door
+
+1. Click **+** in **Entities**.
+2. Click **Door**.
+3. Move the door and change its size.
+4. In **Go to scene**, select the target scene.
+5. In **Arrival**, select an arrival point of the target scene.
+
+| Setting | Meaning |
+| --- | --- |
+| Go to scene | The scene that the door opens. It can be the same scene. |
+| Arrival | The arrival point in the target scene. When empty, the player starts at the player position of that scene. |
+| Open by | **Walk in**: the door opens when the player walks into it. **Press E**: the player stands in the door area and presses **E**. A hint shows the name of the door. |
+| Keep | What the player keeps. See [What the player keeps](#what-the-player-keeps). |
+
+When the player arrives inside a **Walk in** door, the door does not open.
+The player must walk out of the area and walk in again.
+
+![A door in the editor](../images/door-editor.png)
+
+### Add an arrival point
+
+An arrival point is a place where the player appears.
+The name of the arrival point is the name that doors use.
+
+1. Open the target scene.
+2. Click **+** in **Entities**, then click **Arrival point**.
+3. Move the point to the place where the player appears.
+4. Type a name, for example `Front door`.
+
+For a door that leads back, put the arrival point next to the door, not in it.
+
+### The player goes through the door
+
+The player goes through the door with the same character, movements and speed.
+The target scene does not need a player.
+When the target scene has a player, the traveling player takes its place.
+
+When the door has no arrival point, the player appears:
+
+1. At the player position of the target scene, if it has a player.
+2. Else, at the first arrival point of the target scene.
+3. Else, at the center of the scene.
+
+To play a scene with no player directly with **F5**, add a player to it.
+
+### What the player keeps
+
+| Keep | Items, hearts and time | The target scene |
+| --- | --- | --- |
+| Everything | The player keeps them. | The scene stays as the player left it. Taken pickups do not come back, and **Only once** triggers do not show again. |
+| Player only | The player keeps them. | The scene starts again. |
+| Nothing | All start again. | The scene starts again. |
+
+The game rules of the target scene apply after the door.
+When the target scene has less **Health**, the hearts become less.
+A **Reach** goal counts only the entities of the current scene.
+
+![The player in a room after a door with Press E](../images/door-play.png)
+
+When you rename a scene, Strator changes the doors that open it.
+When you delete a scene, its doors show a warning.

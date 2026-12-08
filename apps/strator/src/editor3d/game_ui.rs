@@ -1,6 +1,7 @@
 use bevy_egui::egui;
 use strator_project::{
-    Entity3d, EntityKind, GameLanguage, Goal, Message, RivalMove, Role, Scene3d,
+    Carry, Door, DoorUse, Entity3d, EntityKind, GameLanguage, Goal, Message, Project, RivalMove,
+    Role, Scene3d,
 };
 
 use crate::i18n::t;
@@ -10,6 +11,8 @@ pub fn kind_label(entity: &Entity3d) -> String {
         Some(Role::Pickup(_)) => t("pickup"),
         Some(Role::Rival(_)) => t("rival"),
         Some(Role::Trigger(_)) => t("trigger"),
+        Some(Role::Door(_)) => t("door"),
+        Some(Role::Arrival) => t("arrival"),
         None => crate::i18n::kind(&entity.kind),
     }
 }
@@ -188,16 +191,118 @@ pub fn message_rows(
     }
 }
 
+pub struct RoleContext<'a> {
+    pub items: &'a [String],
+    pub languages: &'a [GameLanguage],
+    pub scenes: &'a [String],
+    pub current: &'a str,
+    pub here: &'a [String],
+    pub project: &'a Project,
+}
+
+impl RoleContext<'_> {
+    fn arrivals(&self, scene: &str) -> Vec<String> {
+        if scene == self.current {
+            return self.here.to_vec();
+        }
+        self.project
+            .load_scene::<Scene3d>(scene)
+            .map(|s| s.arrival_names())
+            .unwrap_or_default()
+    }
+}
+
+fn use_label(use_by: DoorUse) -> String {
+    match use_by {
+        DoorUse::Walk => t("door_walk"),
+        DoorUse::Key => t("door_key"),
+    }
+}
+
+fn carry_label(carry: Carry) -> String {
+    match carry {
+        Carry::All => t("carry_all"),
+        Carry::Player => t("carry_player"),
+        Carry::Nothing => t("carry_nothing"),
+    }
+}
+
+fn door_rows(ui: &mut egui::Ui, id: u64, door: &mut Door, context: &RoleContext) {
+    ui.label(t("door_scene"))
+        .on_hover_text(t("door_scene_hint"));
+    ui.vertical(|ui| {
+        egui::ComboBox::from_id_salt(("door_scene", id))
+            .selected_text(door.scene.clone())
+            .show_ui(ui, |ui| {
+                for scene in context.scenes {
+                    ui.selectable_value(&mut door.scene, scene.clone(), scene);
+                }
+            });
+        if !context.scenes.contains(&door.scene) {
+            ui.colored_label(ui.visuals().warn_fg_color, t("door_scene_missing"));
+        }
+    });
+    ui.end_row();
+    ui.label(t("door_arrival"))
+        .on_hover_text(t("door_arrival_hint"));
+    ui.horizontal(|ui| {
+        ui.add(
+            egui::TextEdit::singleline(&mut door.arrival)
+                .desired_width(110.0)
+                .hint_text(t("door_arrival_start")),
+        );
+        ui.menu_button("▼", |ui| {
+            let names = context.arrivals(&door.scene);
+            if ui.button(t("door_arrival_start")).clicked() {
+                door.arrival.clear();
+                ui.close();
+            }
+            for name in names {
+                if ui.button(&name).clicked() {
+                    door.arrival = name;
+                    ui.close();
+                }
+            }
+        });
+    });
+    ui.end_row();
+    ui.label(t("door_use")).on_hover_text(t("door_use_hint"));
+    egui::ComboBox::from_id_salt(("door_use", id))
+        .selected_text(use_label(door.use_by))
+        .show_ui(ui, |ui| {
+            for option in DoorUse::ALL {
+                ui.selectable_value(&mut door.use_by, option, use_label(option));
+            }
+        });
+    ui.end_row();
+    ui.label(t("door_carry"))
+        .on_hover_text(t("door_carry_hint"));
+    egui::ComboBox::from_id_salt(("door_carry", id))
+        .selected_text(carry_label(door.carry))
+        .show_ui(ui, |ui| {
+            for option in Carry::ALL {
+                ui.selectable_value(&mut door.carry, option, carry_label(option));
+            }
+        });
+    ui.end_row();
+}
+
 pub fn role_rows(
     ui: &mut egui::Ui,
     entity: &mut Entity3d,
-    items: &[String],
     pick_path: &mut Option<u64>,
-    languages: &[GameLanguage],
+    context: &RoleContext,
 ) {
+    let (items, languages) = (context.items, context.languages);
     let id = entity.id;
     let Some(role) = &mut entity.role else { return };
     match role {
+        Role::Door(door) => door_rows(ui, id, door, context),
+        Role::Arrival => {
+            ui.label("");
+            ui.weak(t("arrival_hint"));
+            ui.end_row();
+        }
         Role::Pickup(pickup) => {
             ui.label(t("item")).on_hover_text(t("item_hint"));
             ui.horizontal(|ui| {

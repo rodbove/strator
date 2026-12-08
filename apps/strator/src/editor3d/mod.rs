@@ -123,6 +123,10 @@ impl SceneDoc for Scene3d {
         }
     }
 
+    fn rename_scene_refs(&mut self, from: &str, to: &str) -> bool {
+        self.rename_scene(from, to)
+    }
+
     fn forget_motion(&mut self, motion: &MotionRef) {
         for entity in &mut self.entities {
             entity.motions.slots.retain(|_, m| m != motion);

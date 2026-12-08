@@ -3,7 +3,9 @@ use serde::{Deserialize, Serialize};
 use strator_library::character::CharacterLook;
 use strator_library::motion::MotionSet;
 
-use crate::{EntityKind, GameRules, PICKUP_SIZE, Pickup, PlayerSettings, Rival, Role, Trigger};
+use crate::{
+    Door, EntityKind, GameRules, PICKUP_SIZE, Pickup, PlayerSettings, Rival, Role, Trigger,
+};
 
 pub const TILE_STEP: f32 = 0.5;
 pub const TILE_BASE: f32 = -0.5;
@@ -237,6 +239,35 @@ impl Scene3d {
         crate::item_names(self.entities.iter().filter_map(|e| e.role.as_ref()))
     }
 
+    pub fn arrival_names(&self) -> Vec<String> {
+        let mut names: Vec<String> = self
+            .entities
+            .iter()
+            .filter(|e| e.role == Some(Role::Arrival))
+            .map(|e| e.name.trim().to_string())
+            .filter(|n| !n.is_empty())
+            .collect();
+        names.sort();
+        names.dedup();
+        names
+    }
+
+    pub fn arrival(&self, name: &str) -> Option<&Entity3d> {
+        self.entities
+            .iter()
+            .find(|e| e.role == Some(Role::Arrival) && e.name.trim() == name.trim())
+    }
+
+    pub fn rename_scene(&mut self, from: &str, to: &str) -> bool {
+        let mut changed = false;
+        for entity in &mut self.entities {
+            if let Some(Role::Door(door)) = &mut entity.role {
+                changed |= door.rename_scene(from, to);
+            }
+        }
+        changed
+    }
+
     pub fn player(&self) -> Option<&Entity3d> {
         self.entities
             .iter()
@@ -325,8 +356,39 @@ impl Entity3d {
         }
     }
 
-    pub fn is_trigger(&self) -> bool {
-        matches!(self.role, Some(Role::Trigger(_)))
+    pub fn door(position: Vec3, scene: &str) -> Self {
+        Self {
+            id: 0,
+            name: "Door".into(),
+            position,
+            size: Vec3::new(1.0, 2.0, 1.0),
+            color: [0.95, 0.6, 0.25],
+            character: None,
+            motions: MotionSet::default(),
+            kind: EntityKind::Decor,
+            role: Some(Role::Door(Door {
+                scene: scene.to_string(),
+                ..Door::default()
+            })),
+        }
+    }
+
+    pub fn arrival(position: Vec3, name: &str) -> Self {
+        Self {
+            id: 0,
+            name: name.to_string(),
+            position,
+            size: Vec3::new(1.0, 0.2, 1.0),
+            color: [0.35, 0.85, 0.55],
+            character: None,
+            motions: MotionSet::default(),
+            kind: EntityKind::Decor,
+            role: Some(Role::Arrival),
+        }
+    }
+
+    pub fn is_area(&self) -> bool {
+        self.role.as_ref().is_some_and(Role::is_area)
     }
 
     pub fn min(&self) -> Vec3 {

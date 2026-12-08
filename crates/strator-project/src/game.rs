@@ -10,6 +10,8 @@ pub enum Role {
     Pickup(Pickup),
     Rival(Rival),
     Trigger(Trigger),
+    Door(Door),
+    Arrival,
 }
 
 impl Role {
@@ -18,6 +20,17 @@ impl Role {
             Role::Pickup(pickup) => Some(pickup),
             _ => None,
         }
+    }
+
+    pub fn door(&self) -> Option<&Door> {
+        match self {
+            Role::Door(door) => Some(door),
+            _ => None,
+        }
+    }
+
+    pub fn is_area(&self) -> bool {
+        matches!(self, Role::Trigger(_) | Role::Door(_) | Role::Arrival)
     }
 
     pub fn trigger(&self) -> Option<&Trigger> {
@@ -131,6 +144,59 @@ impl Message {
     }
 }
 
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum DoorUse {
+    #[default]
+    Walk,
+    Key,
+}
+
+impl DoorUse {
+    pub const ALL: [DoorUse; 2] = [DoorUse::Walk, DoorUse::Key];
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Carry {
+    #[default]
+    All,
+    Player,
+    Nothing,
+}
+
+impl Carry {
+    pub const ALL: [Carry; 3] = [Carry::All, Carry::Player, Carry::Nothing];
+
+    pub fn keeps_player(self) -> bool {
+        self != Carry::Nothing
+    }
+
+    pub fn keeps_scenes(self) -> bool {
+        self == Carry::All
+    }
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Door {
+    pub scene: String,
+    pub arrival: String,
+    #[serde(rename = "use")]
+    pub use_by: DoorUse,
+    pub carry: Carry,
+}
+
+impl Door {
+    pub fn rename_scene(&mut self, from: &str, to: &str) -> bool {
+        if self.scene != from {
+            return false;
+        }
+        self.scene = to.to_string();
+        true
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Trigger {
@@ -234,6 +300,29 @@ mod tests {
         assert!(!rules.is_default());
         let goal: Goal = serde_json::from_str(r#"{"goal": "survive", "seconds": 60}"#).unwrap();
         assert_eq!(goal, Goal::Survive { seconds: 60.0 });
+    }
+
+    #[test]
+    fn reads_a_door_and_an_arrival() {
+        let role: Role = serde_json::from_str(
+            r#"{"role": "door", "scene": "House", "arrival": "Front", "use": "key"}"#,
+        )
+        .unwrap();
+        let door = role.door().unwrap();
+        assert_eq!(door.use_by, DoorUse::Key);
+        assert_eq!(door.carry, Carry::All);
+        assert!(role.is_area());
+        let arrival: Role = serde_json::from_str(r#"{"role": "arrival"}"#).unwrap();
+        assert_eq!(arrival, Role::Arrival);
+        assert_eq!(
+            serde_json::to_string(&arrival).unwrap(),
+            r#"{"role":"arrival"}"#
+        );
+        let mut door = door.clone();
+        assert!(!door.rename_scene("Cave", "Grotto"));
+        assert!(door.rename_scene("House", "Home"));
+        assert_eq!(door.scene, "Home");
+        assert!(Carry::Player.keeps_player() && !Carry::Player.keeps_scenes());
     }
 
     #[test]

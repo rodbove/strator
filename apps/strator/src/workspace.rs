@@ -39,6 +39,10 @@ pub trait SceneDoc:
 
     fn forget_motion(&mut self, _motion: &MotionRef) {}
 
+    fn rename_scene_refs(&mut self, _from: &str, _to: &str) -> bool {
+        false
+    }
+
     fn uses_sprite(&self, _asset: &str) -> bool {
         false
     }
@@ -628,9 +632,23 @@ impl<S: SceneDoc> Workspace<S> {
         let to = self.project.rename_scene(from, to)?;
         self.startup.rename_scene(from, &to);
         if self.current.as_deref() == Some(from) {
-            self.current = Some(to);
+            self.current = Some(to.clone());
         }
         self.refresh();
+        for name in self.scenes.clone() {
+            if self.current.as_deref() == Some(name.as_str()) {
+                self.scene.rename_scene_refs(from, &to);
+                continue;
+            }
+            let Ok(mut scene) = self.project.load_scene::<S>(&name) else {
+                continue;
+            };
+            if scene.rename_scene_refs(from, &to)
+                && let Err(e) = self.project.save_scene(&name, &scene)
+            {
+                self.error(e);
+            }
+        }
         Ok(())
     }
 
